@@ -1,4 +1,15 @@
+apps/api/vendor/
+apps/web/node_modules/
+apps/web/.next/
+apps/mobile/node_modules/
+apps/mobile/.expo/
+**/dist/
+**/build/
 .env
+apps/*/.env
+apps/*/.env.local
+.serena/cache/
+.serena/logs/
 .env.*
 !.env.example
 *.log
