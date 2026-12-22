@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Modules\Governance;
+
+use App\Models\User;
+use App\Modules\Governance\Enums\Permission;
+use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Organization\Enums\OrganizationStatus;
+use App\Modules\Organization\Enums\OrganizationType;
+use App\Modules\Organization\Models\Organization;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Satu-satunya sumber izin pengurus. Dihitung ulang tiap dipanggil dari data server,
+ * sehingga pencabutan berlaku seketika. Tidak membaca apa pun kiriman client.
+ */
+class EffectivePermissions
+{
+    /** Tanggal hari ini menurut WIB; batas periode mengikuti kalender ini. */
+    public static function today(): string
+    {
+        return now('Asia/Jakarta')->toDateString();
+    }
+
+    /** @return Collection<int, array{assignment: BoardAssignment, permissions: Collection}> */
+    public function grants(User $user): Collection
+    {
+        $assignments = BoardAssignment::query()
+            ->effectiveOn(self::today())
+            ->whereHas('memberProfile', fn ($q) => $q->where('user_id', $user->id))
+            ->with(['organization', 'term', 'position.unit', 'position.role'])
+            ->orderBy('id')
+            ->get();
+
+        $byRole = DB::table('role_permissions')
+            ->whereIn('role_id', $assignments->pluck('position.role_id')->filter())
+            ->orderBy('permission')->orderBy('scope')
+            ->get()->groupBy('role_id');
+
+        return $assignments->map(function (BoardAssignment $assignment) use ($byRole) {
+            $role = $assignment->position->role;
+            $permissions = $role === null ? collect() : ($byRole[$role->id] ?? collect());
+
+            // Role yang terikat fungsi unit hanya berlaku di unit berfungsi itu.
+            if ($role?->unit_function !== null && $assignment->position->unit?->function !== $role->unit_function) {
+                $permissions = collect();
+            }
+
+            // Organisasi yang tidak berjalan: pengurusnya hanya boleh membaca alasan status.
+            if (! $this->isRunning($assignment->organization)) {
+                $permissions = $permissions->where('permission', Permission::ViewStatusReason->value);
+            }
+
+            return ['assignment' => $assignment, 'permissions' => $permissions->values()];
+        });
+    }
+
+    public function isRunning(Organization $organization): bool
+    {
+        return in_array($organization->status, [OrganizationStatus::Active, OrganizationStatus::Arrears], true);
+    }
+
+    public function allows(User $user, Permission $permission, Organization $target): bool
+    {
+        return $this->matches($user, $permission, $target, includeOwn: true);
+    }
+
+    /** Hanya dari organisasi di atasnya: untuk hal yang tidak boleh diputuskan sendiri. */
+    public function allowsFromAbove(User $user, Permission $permission, Organization $target): bool
+    {
+        return $this->matches($user, $permission, $target, includeOwn: false);
+    }
+
+    public function holdsAnywhere(User $user, Permission $permission): bool
+    {
+        return $this->grants($user)->contains(
+            fn (array $grant) => $grant['permissions']->contains('permission', $permission->value)
+        );
+    }
+
+    private function matches(User $user, Permission $permission, Organization $target, bool $includeOwn): bool
+    {
+        return $this->grants($user)->contains(function (array $grant) use ($permission, $target, $includeOwn) {
+            $from = $grant['assignment']->organization;
+
+            return $grant['permissions']->contains(fn ($row) => $row->permission === $permission->value && match ($row->scope) {
+                'sendiri' => $includeOwn && $from->id === $target->id,
+                'anak' => $target->parent_id === $from->id,
+                // Nasional adalah akar, jadi semua organisasi lain adalah turunannya.
+                'turunan' => $from->type === OrganizationType::National && $target->id !== $from->id,
+                default => false,
+            });
+        });
+    }
+}

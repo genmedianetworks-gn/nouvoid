@@ -42,7 +42,7 @@ export function Proof() {
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={styles.card} aria-live="polite">
       <h2>{title}</h2>
@@ -51,7 +51,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Loaded<T>({
+export function Loaded<T>({
   state,
   retry,
   children,
@@ -74,7 +74,7 @@ function Loaded<T>({
   return <>{children(state.data)}</>;
 }
 
-function LoginForm({ onDone }: { onDone: () => void }) {
+export function LoginForm({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

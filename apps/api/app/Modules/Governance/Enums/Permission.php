@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Modules\Governance\Enums;
+
+/** Daftar izin. Harus sama dengan check constraint role_permissions. */
+enum Permission: string
+{
+    case ViewStatusReason = 'org.view_status_reason';
+    case ManageUnits = 'units.manage';
+    case ManagePositions = 'positions.manage';
+    case ManageTerms = 'terms.manage';
+    case ManageAssignments = 'assignments.manage';
+    case RecognizeChapterHead = 'chapter_heads.recognize';
+    case ManageMembers = 'members.manage';
+    case VerifyPayments = 'payments.verify';
+    case RecordCash = 'cash.record';
+    case PublishReports = 'reports.publish';
+    case ReviewPartnerDocuments = 'partners.review_documents';
+    case ApprovePartnerMaterial = 'partners.approve_material';
+}

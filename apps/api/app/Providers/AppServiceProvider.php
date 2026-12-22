@@ -2,16 +2,27 @@
 
 namespace App\Providers;
 
+use App\Modules\Governance\Console\GrantAdmin;
+use App\Modules\Governance\Console\SetNationalTerm;
+use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Governance\Models\Position;
+use App\Modules\Governance\Models\Term;
+use App\Modules\Governance\Policies\BoardAssignmentPolicy;
+use App\Modules\Governance\Policies\PositionPolicy;
+use App\Modules\Governance\Policies\TermPolicy;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Membership\Models\Motorcycle;
 use App\Modules\Membership\Policies\MemberProfilePolicy;
 use App\Modules\Membership\Policies\MotorcyclePolicy;
 use App\Modules\Organization\Models\Organization;
+use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Policies\OrganizationPolicy;
+use App\Modules\Organization\Policies\OrgUnitPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -33,6 +44,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MemberProfile::class, MemberProfilePolicy::class);
         Gate::policy(Motorcycle::class, MotorcyclePolicy::class);
         Gate::policy(Organization::class, OrganizationPolicy::class);
+        Gate::policy(OrgUnit::class, OrgUnitPolicy::class);
+        Gate::policy(Term::class, TermPolicy::class);
+        Gate::policy(Position::class, PositionPolicy::class);
+        Gate::policy(BoardAssignment::class, BoardAssignmentPolicy::class);
+
+        // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
+        foreach (['organization', 'unit', 'position', 'term', 'assignment'] as $parameter) {
+            Route::pattern($parameter, '[0-9]{1,18}');
+        }
+
+        $this->commands([GrantAdmin::class, SetNationalTerm::class]);
 
         // Batas per akun menahan tebakan password; batas per IP menahan coba banyak email.
         RateLimiter::for('login', function (Request $request) {

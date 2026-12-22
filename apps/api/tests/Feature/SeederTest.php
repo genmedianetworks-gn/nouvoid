@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Governance\Models\Role;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Organization\Models\Organization;
 use Database\Seeders\LocalDemoSeeder;
 use Database\Seeders\NationalOrganizationSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -32,10 +35,13 @@ class SeederTest extends TestCase
     {
         $this->app['env'] = 'local';
         $this->seed(NationalOrganizationSeeder::class);
+        $this->seed(RoleSeeder::class);
         $this->seed(LocalDemoSeeder::class);
         $this->seed(LocalDemoSeeder::class);
 
-        $this->assertSame(2, MemberProfile::count());
+        $this->assertSame(3, MemberProfile::count());
         $this->assertSame(4, Organization::count());
+        $this->assertSame(5, BoardAssignment::count());
+        $this->assertSame(7, Role::count());
     }
 }

@@ -59,7 +59,7 @@ class PublicApiTest extends TestCase
         $this->getJson('/api/v1/organizations/99999999999999999999')->assertNotFound();
     }
 
-    public function test_nobody_sees_the_status_reason_before_board_roles_exist(): void
+    public function test_an_account_without_a_board_role_cannot_see_the_status_reason(): void
     {
         $chapter = Organization::factory()->chapter()->create();
 

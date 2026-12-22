@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -16,6 +17,8 @@ final class ApiErrors
         [$status, $code, $message] = match (true) {
             $e instanceof DomainError => [$e->status, $e->errorCode, $e->getMessage()],
             $e instanceof ValidationException => [422, 'validation_failed', 'Data yang dikirim tidak valid.'],
+            // Dua permintaan bersamaan atau nama ganda; database yang menolak.
+            $e instanceof UniqueConstraintViolationException => [409, 'conflict', 'Data sudah ada atau baru saja diubah.'],
             $e instanceof AuthenticationException => [401, 'unauthenticated', 'Silakan masuk dulu.'],
             $e instanceof HttpExceptionInterface => match ($e->getStatusCode()) {
                 403 => [403, 'forbidden', 'Anda tidak berhak melakukan ini.'],

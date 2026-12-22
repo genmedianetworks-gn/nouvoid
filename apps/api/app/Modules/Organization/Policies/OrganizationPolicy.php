@@ -3,6 +3,8 @@
 namespace App\Modules\Organization\Policies;
 
 use App\Models\User;
+use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\Enums\Permission;
 use App\Modules\Organization\Models\Organization;
 
 class OrganizationPolicy
@@ -12,9 +14,8 @@ class OrganizationPolicy
         return $organization->isPubliclyVisible();
     }
 
-    /** Pengurus baru bisa dikenali lewat board_assignments (Stage 1B). Sampai itu, selalu ditolak. */
     public function viewStatusReason(User $user, Organization $organization): bool
     {
-        return false;
+        return app(EffectivePermissions::class)->allows($user, Permission::ViewStatusReason, $organization);
     }
 }

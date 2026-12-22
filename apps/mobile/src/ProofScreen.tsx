@@ -21,6 +21,7 @@ import {
   type Profile,
 } from './api';
 import { API_URL, fetchHealth } from './health';
+import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
 
 type Load<T> =
   | { kind: 'loading' }
@@ -256,6 +257,7 @@ function Account({
         </Loaded>
         <Button label="Keluar" onPress={logout} />
       </Card>
+      <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>
           {({ data }) =>
@@ -268,6 +270,38 @@ function Account({
         </Loaded>
       </Card>
     </>
+  );
+}
+
+function MyPermissions({ token }: { token: string }) {
+  const grants = useLoad('permissions', () => api<{ data: Grant[] }>('/me/permissions', { token }));
+
+  return (
+    <Card title="Izin saya">
+      <Loaded {...grants}>
+        {({ data }) =>
+          data.length === 0 ? (
+            <Text style={styles.text}>Akun ini tidak memegang jabatan dengan izin kelola.</Text>
+          ) : (
+            <>
+              {data.map((grant, index) => (
+                <View key={index}>
+                  <Text style={styles.subheading}>
+                    {grant.position} · {grant.organization.name}
+                  </Text>
+                  <Text style={styles.muted}>Sampai {grant.term.ends_on}</Text>
+                  {grant.permissions.map((p) => (
+                    <Text key={`${p.code}-${p.scope}`} style={styles.text}>
+                      {PERMISSION_LABELS[p.code] ?? p.code} ({SCOPE_LABELS[p.scope]})
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </>
+          )
+        }
+      </Loaded>
+    </Card>
   );
 }
 

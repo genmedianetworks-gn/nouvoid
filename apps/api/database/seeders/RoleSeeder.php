@@ -1,0 +1,83 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Modules\Governance\Enums\Permission;
+use App\Modules\Governance\Models\Role;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+/** Hanya role dan izinnya. Nama jabatan tidak di-seed: tiap organisasi menamainya sendiri. */
+class RoleSeeder extends Seeder
+{
+    private const OWN = 'sendiri';
+
+    private const CHILD = 'anak';
+
+    private const DESCENDANT = 'turunan';
+
+    public function run(): void
+    {
+        DB::transaction(function () {
+            foreach ($this->roles() as $code => [$name, $type, $grants, $extra]) {
+                $role = Role::query()->updateOrCreate(['code' => $code], [
+                    'name' => $name, 'organization_type' => $type,
+                    'is_head' => $extra['head'] ?? false, 'unit_function' => $extra['unit'] ?? null,
+                ]);
+
+                DB::table('role_permissions')->where('role_id', $role->id)->delete();
+
+                foreach ($grants as [$permission, $scopes]) {
+                    foreach ((array) $scopes as $scope) {
+                        DB::table('role_permissions')->insert([
+                            'role_id' => $role->id, 'permission' => $permission->value, 'scope' => $scope,
+                        ]);
+                    }
+                }
+            }
+        });
+    }
+
+    private function roles(): array
+    {
+        $treasurer = [[Permission::VerifyPayments, self::OWN], [Permission::RecordCash, self::OWN]];
+
+        return [
+            'ketua_pusat' => ['Ketua pusat', 'nasional', [
+                [Permission::ManageUnits, self::OWN],
+                [Permission::ManagePositions, self::OWN],
+                [Permission::ManageTerms, [self::OWN, self::DESCENDANT]],
+                [Permission::ManageAssignments, [self::OWN, self::CHILD]],
+                [Permission::RecognizeChapterHead, self::DESCENDANT],
+                [Permission::ViewStatusReason, [self::OWN, self::DESCENDANT]],
+                [Permission::ManageMembers, self::OWN],
+                [Permission::PublishReports, self::OWN],
+            ], ['head' => true]],
+            'bendahara_pusat' => ['Bendahara pusat', 'nasional', $treasurer, []],
+            'divisi_mitra' => ['Divisi mitra', 'nasional', [
+                [Permission::ReviewPartnerDocuments, self::OWN],
+                [Permission::ApprovePartnerMaterial, self::OWN],
+            ], ['unit' => 'mitra']],
+            'ketua_regional' => ['Ketua regional', 'regional', [
+                [Permission::ManageUnits, self::OWN],
+                [Permission::ManagePositions, self::OWN],
+                [Permission::ManageTerms, self::CHILD],
+                [Permission::ManageAssignments, self::OWN],
+                [Permission::RecognizeChapterHead, self::CHILD],
+                [Permission::ViewStatusReason, [self::OWN, self::CHILD]],
+                [Permission::PublishReports, self::OWN],
+            ], ['head' => true]],
+            'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
+            'ketua_chapter' => ['Ketua chapter', 'chapter', [
+                [Permission::ManageUnits, self::OWN],
+                [Permission::ManagePositions, self::OWN],
+                [Permission::ManageTerms, self::OWN],
+                [Permission::ManageAssignments, self::OWN],
+                [Permission::VerifyPayments, self::OWN],
+                [Permission::PublishReports, self::OWN],
+                [Permission::ViewStatusReason, self::OWN],
+            ], ['head' => true]],
+            'bendahara_chapter' => ['Bendahara chapter', 'chapter', $treasurer, []],
+        ];
+    }
+}
