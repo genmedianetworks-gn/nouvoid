@@ -19,6 +19,7 @@ import {
   type Profile,
 } from './api';
 import { MyBills } from './Bills';
+import { MyExpenses } from './Expenses';
 import { API_URL, fetchHealth } from './health';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
 import { Button, Card, styles } from './ui';
@@ -71,7 +72,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 2A</Text>
+      <Text style={styles.title}>Pembuktian Stage 2B</Text>
       <ApiStatus />
       {token === undefined ? (
         <ActivityIndicator />
@@ -226,6 +227,7 @@ function Account({
         <Button label="Keluar" onPress={logout} />
       </Card>
       <MyBills token={token} />
+      <MyExpenses token={token} />
       <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>

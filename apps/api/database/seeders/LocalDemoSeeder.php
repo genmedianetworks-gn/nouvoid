@@ -116,6 +116,8 @@ class LocalDemoSeeder extends Seeder
                 [
                     'organization_type' => $organization->type->value, 'name' => 'Kas umum',
                     'bank_name' => 'Bank Contoh', 'account_number' => $number, 'account_holder' => 'Rekening Contoh',
+                    // Saldo awal contoh; hanya bisa diisi saat kas dibuat.
+                    'opening_balance' => 5_000_000,
                 ],
             );
         }
@@ -146,6 +148,24 @@ class LocalDemoSeeder extends Seeder
             $position = Position::query()->firstOrCreate(
                 ['organization_id' => $organization->id, 'name' => 'Pemegang Kas Contoh'],
                 ['organization_type' => $organization->type->value, 'level' => 'inti', 'role_id' => Role::query()->where('code', $role)->sole()->id],
+            );
+            if ($term !== null && ! BoardAssignment::query()->where('position_id', $position->id)->exists()) {
+                app(BoardService::class)->assign($term, [
+                    'position_id' => $position->id, 'member_number' => $number,
+                ], User::findByEmail('admin@example.test'));
+            }
+        }
+
+        // Voting butuh minimal tiga pengurus inti di pusat dan regional.
+        foreach ([[$regional, 'DEMO-0007', 'sekretarisreg@example.test'], [$national, 'DEMO-0008', 'sekretarispusat@example.test']] as [$organization, $number, $email]) {
+            $profile = $this->member($this->account($email, 'Sekretaris Contoh '.$organization->type->value), 'anggota_chapter', $number);
+            if (! $profile->activeMembership()->exists()) {
+                app(JoinChapter::class)->handle($profile, $chapter, Carbon::parse('2026-01-15'));
+            }
+            $term = Term::query()->where('organization_id', $organization->id)->where('status', 'aktif')->first();
+            $position = Position::query()->firstOrCreate(
+                ['organization_id' => $organization->id, 'name' => 'Sekretaris Contoh'],
+                ['organization_type' => $organization->type->value, 'level' => 'inti'],
             );
             if ($term !== null && ! BoardAssignment::query()->where('position_id', $position->id)->exists()) {
                 app(BoardService::class)->assign($term, [

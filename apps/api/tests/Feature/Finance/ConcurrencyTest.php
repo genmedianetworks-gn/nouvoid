@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Modules\Finance\Models\Invoice;
+use App\Models\User;
+use App\Modules\Finance\Models\Expense;
+use App\Modules\Finance\Models\LedgerEntry;
+use App\Modules\Finance\Models\LedgerReversal;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 
@@ -31,12 +35,12 @@ class ConcurrencyTest extends FinanceTestCase
      *
      * @return list<string>
      */
-    private function race(Invoice $invoice, array $commands): array
+    private function race(Model $held, array $commands): array
     {
         config(['database.connections.holder' => config('database.connections.pgsql')]);
         $holder = DB::connection('holder');
         $holder->beginTransaction();
-        $holder->select('select id from invoices where id = ? for update', [$invoice->id]);
+        $holder->select("select id from {$held->getTable()} where id = ? for update", [$held->getKey()]);
 
         $processes = array_map(function (array $arguments) {
             $process = new Process([PHP_BINARY, __DIR__.'/race.php', ...$arguments], base_path(), [
@@ -82,6 +86,7 @@ class ConcurrencyTest extends FinanceTestCase
         $this->assertSame(['ok', 'payment_already_processed'], $results);
         $this->assertSame(50_000, $invoice->fresh()->paid_amount);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'payment.verified')->count());
+        $this->assertSame(1, DB::table('ledger_entries')->where('payment_id', $payment)->count());
     }
 
     public function test_two_simultaneous_uploads_leave_one_pending_payment(): void
@@ -102,5 +107,117 @@ class ConcurrencyTest extends FinanceTestCase
 
         $this->assertSame(['ok', 'payment_pending_exists'], $results);
         $this->assertSame(1, DB::table('payments')->count());
+    }
+
+    /** @return array{list<User>, list<Expense>} pengurus regional dan pengeluaran yang sudah disetujui */
+    private function approvedExpenses(int ...$amounts): array
+    {
+        $head = $this->officer($this->west, 'ketua_regional');
+        $treasurers = [$this->officer($this->west, 'bendahara_regional'), $this->officer($this->west, 'bendahara_regional')];
+        $board = [$head, ...$treasurers];
+        $expenses = [];
+        foreach ($amounts as $i => $amount) {
+            $this->actAs($head);
+            $id = $this->postJson("/api/v1/organizations/{$this->west->id}/expenses", [
+                'account_id' => DB::table('financial_accounts')->where('organization_id', $this->west->id)->where('status', 'aktif')->value('id'),
+                'purpose' => 'operasional', 'category' => 'uji', 'amount' => $amount, 'recipient_name' => 'Penyedia Contoh',
+                'description' => 'Uji rebutan.', 'is_beneficiary' => false,
+            ], ['Idempotency-Key' => "rebut-{$i}"])->assertCreated()->json('data.id');
+            foreach ($board as $voter) {
+                $this->actAs($voter);
+                $this->postJson("/api/v1/expenses/{$id}/votes", ['decision' => 'setuju']);
+            }
+            $expenses[] = Expense::query()->findOrFail($id);
+        }
+
+        return [$treasurers, $expenses];
+    }
+
+    public function test_paying_the_same_expense_twice_takes_the_money_once(): void
+    {
+        $this->openingBalance = 1_000_000;
+        $this->setUpCash();
+        [$treasurers, [$expense]] = $this->approvedExpenses(400_000);
+
+        $results = $this->race($expense, [
+            ['pay', (string) $treasurers[0]->id, (string) $expense->id],
+            ['pay', (string) $treasurers[1]->id, (string) $expense->id],
+        ]);
+
+        $this->assertSame(['not_approved', 'ok'], $results);
+        $this->assertSame(1, LedgerEntry::query()->count());
+    }
+
+    public function test_two_payments_cannot_overdraw_the_cash(): void
+    {
+        $this->openingBalance = 700_000;
+        $this->setUpCash();
+        [$treasurers, [$first, $second]] = $this->approvedExpenses(400_000, 400_000);
+        $account = DB::table('financial_accounts')->where('id', $first->financial_account_id);
+
+        $results = $this->race($first->account, [
+            ['pay', (string) $treasurers[0]->id, (string) $first->id],
+            ['pay', (string) $treasurers[1]->id, (string) $second->id],
+        ]);
+
+        $this->assertSame(['insufficient_balance', 'ok'], $results);
+        $this->assertSame(400_000, (int) LedgerEntry::query()->sum('amount'));
+    }
+
+    public function test_one_entry_is_reversed_once_under_contention(): void
+    {
+        $treasurer = $this->officer($this->chapterA, 'bendahara_chapter');
+        $this->openingBalance = 1_000_000;
+        $this->setUpCash();
+        $this->actAs($treasurer);
+        $this->postJson("/api/v1/organizations/{$this->chapterA->id}/expenses", [
+            'account_id' => DB::table('financial_accounts')->where('organization_id', $this->chapterA->id)->where('type', 'event')->value('id'),
+            'purpose' => 'event', 'category' => 'uji', 'amount' => 100_000, 'recipient_name' => 'Penyedia Contoh',
+            'description' => 'Uji rebutan.', 'is_beneficiary' => false,
+        ], ['Idempotency-Key' => 'asal'])->assertCreated();
+        $entry = LedgerEntry::query()->sole();
+
+        $results = $this->race($this->chapterA, [
+            ['reverse', (string) $treasurer->id, (string) $entry->id, 'satu'],
+            ['reverse', (string) $treasurer->id, (string) $entry->id, 'dua'],
+        ]);
+
+        $this->assertSame(['already_reversed', 'ok'], $results);
+        $this->assertSame(1, LedgerReversal::query()->count());
+        $this->assertSame(2, LedgerEntry::query()->count());
+    }
+
+    public function test_a_late_vote_cannot_beat_the_deadline_resolution(): void
+    {
+        $board = array_map(fn () => $this->officer($this->west, 'bendahara_regional'), range(1, 4));
+        $this->actAs($board[0]);
+        $id = $this->postJson("/api/v1/organizations/{$this->west->id}/expenses", [
+            'account_id' => DB::table('financial_accounts')->where('organization_id', $this->west->id)->where('status', 'aktif')->value('id'),
+            'purpose' => 'operasional', 'category' => 'uji', 'amount' => 100_000, 'recipient_name' => 'Penyedia Contoh',
+            'description' => 'Uji tenggat.', 'is_beneficiary' => false,
+        ], ['Idempotency-Key' => 'tenggat'])->assertCreated()->json('data.id');
+        foreach ([0, 1] as $i) {
+            $this->actAs($board[$i]);
+            $this->postJson("/api/v1/expenses/{$id}/votes", ['decision' => 'setuju'])->assertOk();
+        }
+        $expense = Expense::query()->findOrFail($id);
+
+        // Proses anak berjalan sehari kemudian; penyelesaian dan suara terlambat berebut baris yang sama.
+        $results = $this->race($expense, [
+            ['resolve', (string) $board[0]->id, (string) $id, '2026-12-23 11:00:00'],
+            ['vote', (string) $board[2]->id, (string) $id, '2026-12-23 11:00:00'],
+        ]);
+
+        $this->assertSame(['ok', 'voting_closed'], $results);
+        $this->assertSame('ditolak', $expense->fresh()->status);
+        $this->assertSame(0, DB::table('expense_approvals')->where('user_id', $board[2]->id)->where('source', 'aktif')->count());
+    }
+
+    /** Kas event dengan saldo awal untuk chapter A dan regional barat yang berisi. */
+    private function setUpCash(): void
+    {
+        DB::table('financial_accounts')->whereIn('organization_id', [$this->west->id])->update(['status' => 'nonaktif']);
+        $this->account($this->west);
+        $this->account($this->chapterA, 'event');
     }
 }

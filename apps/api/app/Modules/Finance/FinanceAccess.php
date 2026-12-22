@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Modules\Finance;
+
+use App\Models\User;
+use App\Modules\Finance\Models\Votable;
+use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\Enums\Permission;
+use App\Modules\Organization\Enums\OrganizationType;
+use App\Modules\Organization\Models\Organization;
+use Illuminate\Support\Collection;
+
+/**
+ * Siapa boleh melihat dan menggerakkan kas sebuah organisasi. Semua dari penugasan
+ * yang berlaku hari ini di organisasi itu sendiri; organisasi yang tidak berjalan tidak punya akses.
+ */
+class FinanceAccess
+{
+    public function __construct(private readonly EffectivePermissions $permissions) {}
+
+    /** Penugasan berlaku milik user di organisasi itu. */
+    private function grants(User $user, Organization $organization): Collection
+    {
+        if (! $this->permissions->isRunning($organization)) {
+            return collect();
+        }
+
+        return $this->permissions->grants($user)
+            ->filter(fn (array $grant) => $grant['assignment']->organization_id === $organization->id);
+    }
+
+    public function isOfficer(User $user, Organization $organization): bool
+    {
+        return $this->grants($user, $organization)->isNotEmpty();
+    }
+
+    public function isHead(User $user, Organization $organization): bool
+    {
+        return $this->grants($user, $organization)->contains(fn (array $grant) => $grant['assignment']->is_head);
+    }
+
+    public function canRecordCash(User $user, Organization $organization): bool
+    {
+        return $this->permissions->isRunning($organization)
+            && $this->permissions->allows($user, Permission::RecordCash, $organization);
+    }
+
+    /** Pengurus inti dan bendahara organisasi itu. */
+    public function canViewBook(User $user, Organization $organization): bool
+    {
+        return $this->canRecordCash($user, $organization)
+            || $this->grants($user, $organization)->contains(fn (array $grant) => $grant['assignment']->position->level === 'inti');
+    }
+
+    /** Chapter mencatat langsung, jadi hanya bendaharanya. */
+    public function canSubmit(User $user, Organization $organization): bool
+    {
+        return $organization->type === OrganizationType::Chapter
+            ? $this->canRecordCash($user, $organization)
+            : $this->isOfficer($user, $organization);
+    }
+
+    public function canViewRequest(User $user, Votable $request): bool
+    {
+        $organization = $request->organization;
+
+        return $this->canViewBook($user, $organization) || ($this->isOfficer($user, $organization)
+            && ($request->submitter_user_id === $user->id || $request->approvals()->where('user_id', $user->id)->exists()));
+    }
+}

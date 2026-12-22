@@ -58,7 +58,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export async function api<T>(
   path: string,
-  options: { method?: string; token?: string | null; body?: unknown } = {},
+  options: { method?: string; token?: string | null; body?: unknown; idempotencyKey?: string } = {},
 ): Promise<T> {
   // FormData (unggah berkas) dikirim apa adanya; browser yang mengisi Content-Type-nya.
   const isForm = options.body instanceof FormData;
@@ -70,6 +70,7 @@ export async function api<T>(
         Accept: "application/json",
         ...(options.body && !isForm ? { "Content-Type": "application/json" } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
       },
       body: isForm ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
       cache: "no-store",

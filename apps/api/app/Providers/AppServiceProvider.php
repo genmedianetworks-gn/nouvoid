@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Modules\Finance\Console\ExpireInvoices;
+use App\Modules\Finance\Console\ResolveVoting;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Policies\InvoicePolicy;
@@ -58,11 +59,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class]);
 
         // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
         // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.

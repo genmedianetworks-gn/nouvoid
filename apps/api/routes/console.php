@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('invoices:expire')->dailyAt('00:15')->timezone('Asia/Jakarta');
+Schedule::command('finance:resolve-voting')->everyMinute()->withoutOverlapping();

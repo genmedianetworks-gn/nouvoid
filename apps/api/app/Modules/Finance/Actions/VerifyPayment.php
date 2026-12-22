@@ -3,15 +3,17 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Enums\PaymentStatus;
+use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Governance\Models\AuditLog;
 use App\Support\DomainError;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
-/** Stage 2B akan mencatat ledger di transaksi ini, sebesar payment.amount termasuk lebih bayar. */
+/** Verifikasi dan entri buku kas terjadi dalam satu transaksi; gagal satu, batal semua. */
 class VerifyPayment
 {
     use ProcessesPayment;
@@ -33,6 +35,15 @@ class VerifyPayment
                     'bank_reference' => $bankReference ?? $payment->bank_reference,
                 ]);
                 AuditLog::record($verifier, 'payment.verified', $payment, $invoice->organization_id, $before);
+
+                // Seluruh uang yang masuk dicatat, termasuk lebih bayar.
+                app(Ledger::class)->post([
+                    'financial_account_id' => $invoice->financial_account_id, 'entry_date' => $payment->transferred_on->toDateString(),
+                    'direction' => 'masuk', 'amount' => $payment->amount, 'kind' => 'pembayaran',
+                    'category' => $invoice->purpose->value, 'description' => "Pembayaran {$invoice->number}",
+                    'payment_id' => $payment->id,
+                    'restricted' => in_array($invoice->purpose, [InvoicePurpose::ChapterRegistration, InvoicePurpose::ChapterAnnualDue], true),
+                ], $verifier);
 
                 $before = $invoice->attributesToArray();
                 $paid = $invoice->paid_amount + $applied;

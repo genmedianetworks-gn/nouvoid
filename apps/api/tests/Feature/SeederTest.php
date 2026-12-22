@@ -40,9 +40,9 @@ class SeederTest extends TestCase
         $this->seed(LocalDemoSeeder::class);
         $this->seed(LocalDemoSeeder::class);
 
-        $this->assertSame(6, MemberProfile::count());
+        $this->assertSame(8, MemberProfile::count());
         $this->assertSame(4, Organization::count());
-        $this->assertSame(8, BoardAssignment::count());
+        $this->assertSame(10, BoardAssignment::count());
         $this->assertSame(3, DB::table('invoices')->count());
         $this->assertSame(7, Role::count());
     }

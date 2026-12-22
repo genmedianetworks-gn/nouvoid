@@ -20,6 +20,9 @@ abstract class FinanceTestCase extends GovernanceTestCase
 {
     private int $reference = 0;
 
+    /** Saldo awal kas uji; dikunci database setelah kas dibuat. */
+    protected int $openingBalance = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,12 +46,13 @@ abstract class FinanceTestCase extends GovernanceTestCase
         parent::tearDown();
     }
 
-    protected function account(Organization $organization): FinancialAccount
+    protected function account(Organization $organization, string $type = 'umum', ?int $opening = null): FinancialAccount
     {
         return FinancialAccount::query()->create([
             'organization_id' => $organization->id, 'organization_type' => $organization->type->value,
-            'name' => 'Kas umum', 'type' => 'umum', 'bank_name' => 'Bank Contoh',
+            'name' => "Kas {$type}", 'type' => $type, 'bank_name' => 'Bank Contoh',
             'account_number' => '00000'.$organization->id, 'account_holder' => 'Rekening Contoh',
+            'opening_balance' => $opening ?? $this->openingBalance,
         ]);
     }
 

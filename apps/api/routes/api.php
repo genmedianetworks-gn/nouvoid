@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Modules\Finance\Http\CashController;
+use App\Modules\Finance\Http\ExpenseController;
 use App\Modules\Finance\Http\InvoiceController;
 use App\Modules\Finance\Http\PaymentController;
+use App\Modules\Finance\Http\ReversalController;
 use App\Modules\Governance\Http\BoardController;
 use App\Modules\Governance\Http\MyPermissionsController;
 use App\Modules\Governance\Http\PositionController;
@@ -71,4 +74,27 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payments/{payment}/proof-url', [PaymentController::class, 'proofUrl']);
     Route::post('/payments/{payment}/verify', [PaymentController::class, 'verify']);
     Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject']);
+
+    // Buku kas, pengeluaran, dan pembalikan. Organisasi selalu dari alamat atau objeknya.
+    Route::get('/me/finance', [CashController::class, 'mine']);
+    Route::get('/me/approvals', [ExpenseController::class, 'queue']);
+    Route::get('/organizations/{organization}/accounts', [CashController::class, 'accounts']);
+    Route::get('/accounts/{account}/ledger', [CashController::class, 'ledger']);
+    Route::post('/organizations/{organization}/transfers', [CashController::class, 'transfer']);
+
+    Route::get('/organizations/{organization}/expenses', [ExpenseController::class, 'index']);
+    Route::post('/organizations/{organization}/expenses', [ExpenseController::class, 'store']);
+    Route::get('/expenses/{expense}', [ExpenseController::class, 'show']);
+    Route::post('/expenses/{expense}/votes', [ExpenseController::class, 'vote']);
+    Route::post('/expenses/{expense}/approvals/{approval}/excuse', [ExpenseController::class, 'excuse']);
+    Route::post('/expenses/{expense}/cancel', [ExpenseController::class, 'cancel']);
+    Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay']);
+
+    Route::post('/ledger-entries/{entry}/reversals', [ReversalController::class, 'store']);
+    Route::get('/organizations/{organization}/reversals', [ReversalController::class, 'index']);
+    Route::get('/reversals/{reversal}', [ReversalController::class, 'show']);
+    Route::post('/reversals/{reversal}/votes', [ReversalController::class, 'vote']);
+    Route::post('/reversals/{reversal}/approvals/{approval}/excuse', [ReversalController::class, 'excuse']);
+    Route::post('/reversals/{reversal}/cancel', [ReversalController::class, 'cancel']);
+    Route::post('/reversals/{reversal}/record', [ReversalController::class, 'record']);
 });

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApiStatus } from "./api-status";
 
 export default function Page() {
@@ -5,6 +6,10 @@ export default function Page() {
     <main style={{ maxWidth: 480, margin: "0 auto", padding: 24 }}>
       <h1 style={{ fontSize: 20, marginBottom: 16 }}>Status sistem</h1>
       <ApiStatus />
+      <p style={{ marginTop: 16 }}>
+        <Link href="/buku-kas">Buku kas</Link> · <Link href="/pengeluaran">Pengajuan</Link> ·{" "}
+        <Link href="/persetujuan">Persetujuan</Link>
+      </p>
     </main>
   );
 }
