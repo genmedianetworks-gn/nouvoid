@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Modules\Content\Http;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Community\ForumAccess;
+use App\Modules\Content\MediaStorage;
+use App\Modules\Finance\Models\RuleSetting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class MediaController extends Controller
+{
+    public function store(Request $request, ForumAccess $access, MediaStorage $storage): JsonResponse
+    {
+        $data = $request->validate([
+            'image' => ['required', 'file', 'max:'.RuleSetting::int('media.max_kb')],
+            'alt_text' => ['nullable', 'string', 'max:200'],
+        ]);
+        $access->writer($request->user());
+
+        return response()->json(['data' => $storage->shape($storage->store($request->user(), $data['image'], $data['alt_text'] ?? null))], 201);
+    }
+}

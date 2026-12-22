@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Modules\Community\Http\ForumCategoryController;
+use App\Modules\Community\Http\ListingController;
+use App\Modules\Community\Http\PublicForumController;
+use App\Modules\Community\Http\ThreadController;
+use App\Modules\Content\Http\MediaController;
 use App\Modules\Finance\Dues\Http\DuesController;
 use App\Modules\Finance\Dues\Http\MyDuesController;
 use App\Modules\Finance\Dues\RequireUnlockedMember;
@@ -22,6 +27,11 @@ use App\Modules\Membership\Http\MemberRegistrationController;
 use App\Modules\Membership\Http\MotorcycleController;
 use App\Modules\Membership\Http\ProfileController;
 use App\Modules\Membership\Http\RegistrationOptionsController;
+use App\Modules\Moderation\Http\BlockController;
+use App\Modules\Moderation\Http\ContentModerationController;
+use App\Modules\Moderation\Http\ReportController;
+use App\Modules\Moderation\Http\RestrictionController;
+use App\Modules\Moderation\Http\RulesController;
 use App\Modules\Organization\Http\OrganizationController;
 use App\Modules\Organization\Http\OrganizationStatusController;
 use App\Modules\Organization\Http\OrgUnitController;
@@ -32,6 +42,10 @@ Route::get('/health', HealthController::class)->middleware('throttle:60,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware('throttle:public')->group(function () {
+    // Hanya kategori forum berstatus publik.
+    Route::get('/public/forum/categories', [PublicForumController::class, 'categories']);
+    Route::get('/public/forum/categories/{category}/threads', [PublicForumController::class, 'threads'])->whereNumber('category');
+    Route::get('/public/forum/threads/{thread}', [PublicForumController::class, 'thread']);
     Route::get('/membership/registration-options', RegistrationOptionsController::class);
     Route::get('/organizations', [OrganizationController::class, 'index']);
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])
@@ -134,4 +148,50 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/reversals/{reversal}/approvals/{approval}/excuse', [ReversalController::class, 'excuse']);
     Route::post('/reversals/{reversal}/cancel', [ReversalController::class, 'cancel']);
     Route::post('/reversals/{reversal}/record', [ReversalController::class, 'record']);
+
+    // Forum, listing, media, dan moderasi. Penulis, organisasi, dan moderator diturunkan server.
+    Route::get('/forum/categories', [ForumCategoryController::class, 'index']);
+    Route::post('/organizations/{organization}/forum-categories', [ForumCategoryController::class, 'store']);
+    Route::patch('/forum-categories/{forumCategory}', [ForumCategoryController::class, 'update']);
+    Route::get('/forum/categories/{forumCategory}/threads', [ThreadController::class, 'index']);
+    Route::get('/forum/threads/{thread}', [ThreadController::class, 'show']);
+    Route::get('/listings', [ListingController::class, 'index']);
+    Route::get('/listings/{listing}', [ListingController::class, 'show']);
+    Route::get('/me/listings', [ListingController::class, 'mine']);
+    Route::get('/community/rules', [RulesController::class, 'show']);
+    Route::post('/community/rules/accept', [RulesController::class, 'accept']);
+    Route::get('/me/reports', [ReportController::class, 'mine']);
+    Route::get('/me/blocks', [BlockController::class, 'index']);
+    Route::put('/me/blocks/{member}', [BlockController::class, 'store'])->whereNumber('member');
+    Route::delete('/me/blocks/{member}', [BlockController::class, 'destroy'])->whereNumber('member');
+    Route::post('/media', [MediaController::class, 'store'])->middleware('throttle:media');
+
+    Route::middleware('throttle:community')->group(function () {
+        Route::post('/forum/categories/{forumCategory}/threads', [ThreadController::class, 'store']);
+        Route::post('/forum/threads/{thread}/posts', [ThreadController::class, 'reply']);
+        Route::match(['put', 'delete'], '/forum/threads/{thread}/reaction', [ThreadController::class, 'reactThread']);
+        Route::match(['put', 'delete'], '/forum/posts/{post}/reaction', [ThreadController::class, 'reactPost']);
+        Route::post('/listings', [ListingController::class, 'store']);
+        Route::patch('/listings/{listing}', [ListingController::class, 'update']);
+        Route::post('/listings/{listing}/sold', [ListingController::class, 'sold']);
+        Route::post('/listings/{listing}/close', [ListingController::class, 'close']);
+        Route::post('/listings/{listing}/renew', [ListingController::class, 'renew']);
+        Route::post('/reports', [ReportController::class, 'store']);
+    });
+
+    Route::post('/forum/threads/{thread}/lock', [ContentModerationController::class, 'lock']);
+    Route::post('/forum/threads/{thread}/unlock', [ContentModerationController::class, 'unlock']);
+    Route::post('/forum/threads/{thread}/hide', [ContentModerationController::class, 'hideThread']);
+    Route::post('/forum/threads/{thread}/unhide', [ContentModerationController::class, 'unhideThread']);
+    Route::post('/forum/posts/{post}/hide', [ContentModerationController::class, 'hidePost']);
+    Route::post('/forum/posts/{post}/unhide', [ContentModerationController::class, 'unhidePost']);
+    Route::post('/listings/{listing}/hide', [ContentModerationController::class, 'hideListing']);
+    Route::post('/listings/{listing}/unhide', [ContentModerationController::class, 'unhideListing']);
+    Route::get('/moderation/reports', [ReportController::class, 'queue']);
+    Route::get('/moderation/reports/{report}', [ReportController::class, 'show'])->whereNumber('report');
+    Route::post('/moderation/reports/{report}/review', [ReportController::class, 'review'])->whereNumber('report');
+    Route::post('/moderation/reports/{report}/resolve', [ReportController::class, 'resolve'])->whereNumber('report');
+    Route::post('/moderation/violations/{violation}/revoke', [RestrictionController::class, 'revokeViolation']);
+    Route::post('/moderation/restrictions', [RestrictionController::class, 'store']);
+    Route::post('/moderation/restrictions/{restriction}/lift', [RestrictionController::class, 'lift']);
 });

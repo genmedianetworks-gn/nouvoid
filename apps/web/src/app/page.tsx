@@ -10,7 +10,8 @@ export default function Page() {
         <Link href="/buku-kas">Buku kas</Link> · <Link href="/pengeluaran">Pengajuan</Link> ·{" "}
         <Link href="/persetujuan">Persetujuan</Link> · <Link href="/registrasi">Registrasi</Link> ·{" "}
         <Link href="/antrean">Antrean</Link> · <Link href="/anggota">Anggota</Link> ·{" "}
-        <Link href="/iuran">Iuran</Link>
+        <Link href="/iuran">Iuran</Link> ·{" "}
+        <Link href="/forum">Forum</Link> · <Link href="/listing">Jual-beli</Link> · <Link href="/moderasi">Moderasi</Link>
       </p>
     </main>
   );

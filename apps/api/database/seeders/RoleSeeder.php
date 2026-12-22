@@ -42,6 +42,9 @@ class RoleSeeder extends Seeder
     {
         $treasurer = [[Permission::VerifyPayments, self::OWN], [Permission::RecordCash, self::OWN]];
         $decide = [Permission::DecideMemberRegistrations, self::OWN];
+        $moderateAll = [Permission::ModerateContent, [self::OWN, self::DESCENDANT]];
+        $moderate = [Permission::ModerateContent, self::OWN];
+        $categories = [Permission::ManageForumCategories, self::OWN];
 
         return [
             'ketua_pusat' => ['Ketua pusat', 'nasional', [
@@ -56,6 +59,7 @@ class RoleSeeder extends Seeder
                 [Permission::ModerateChapterRegistrations, self::OWN],
                 [Permission::ManageDues, self::OWN],
                 [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
+                $moderateAll, $categories,
             ], ['head' => true]],
             'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],
             'divisi_mitra' => ['Divisi mitra', 'nasional', [
@@ -85,7 +89,10 @@ class RoleSeeder extends Seeder
                 [Permission::PayOrgBills, self::OWN],
                 $decide,
                 [Permission::ViewMembers, self::OWN],
+                $moderate, $categories,
             ], ['head' => true]],
+            'moderator_pusat' => ['Moderator nasional', 'nasional', [$moderateAll], []],
+            'moderator_chapter' => ['Moderator chapter', 'chapter', [$moderate], []],
             'bendahara_chapter' => ['Bendahara chapter', 'chapter', [...$treasurer, $decide, [Permission::ViewMembers, self::OWN]], []],
         ];
     }

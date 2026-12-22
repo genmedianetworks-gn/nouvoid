@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Community\Models\ForumCategory;
 use App\Modules\Finance\Actions\IssueInvoice;
 use App\Modules\Finance\Dues\Actions\GenerateDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
@@ -55,6 +56,7 @@ class LocalDemoSeeder extends Seeder
 
             $this->board($regional, $chapter, $member, $privater);
             $this->finance($regional, $chapter, $member, $privater);
+            $this->forum($chapter);
         });
     }
 
@@ -185,6 +187,21 @@ class LocalDemoSeeder extends Seeder
         $issue->handle($chapter, $member, InvoicePurpose::Renewal, 'contoh', $member->id, "contoh-anggota-{$member->id}");
         $issue->handle($national, $privater, InvoicePurpose::Renewal, 'contoh', $privater->id, "contoh-privater-{$privater->id}");
         $issue->handle($regional, $chapter, InvoicePurpose::ChapterAnnualDue, 'contoh', $chapter->id, "contoh-chapter-{$chapter->id}");
+    }
+
+    /** Kategori forum contoh: publik, khusus anggota, dan khusus satu chapter. */
+    private function forum(Organization $chapter): void
+    {
+        foreach ([
+            [Organization::national(), 'Info Umum', 'publik'],
+            [Organization::national(), 'Obrolan Nasional', 'anggota'],
+            [$chapter, 'Kopdar Chapter', 'chapter'],
+        ] as [$organization, $name, $visibility]) {
+            ForumCategory::query()->firstOrCreate(
+                ['organization_id' => $organization->id, 'name' => $name],
+                ['organization_type' => $organization->type->value, 'visibility' => $visibility],
+            );
+        }
     }
 
     /** Tarif iuran contoh, privater yang sudah membayar sampai bulan depan, dan tagihan periode berjalan. */

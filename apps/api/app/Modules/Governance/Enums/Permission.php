@@ -23,4 +23,6 @@ enum Permission: string
     case ModerateChapterRegistrations = 'chapter_registrations.moderate';
     case ViewMembers = 'members.view';
     case ManageDues = 'dues.manage';
+    case ModerateContent = 'content.moderate';
+    case ManageForumCategories = 'forum_categories.manage';
 }

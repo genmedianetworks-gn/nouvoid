@@ -26,7 +26,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Aplikasi membuka galeri agar Anda bisa memilih foto bukti transfer.",
+          "photosPermission": "Aplikasi membuka galeri agar Anda bisa memilih foto bukti transfer atau foto untuk listing.",
           "cameraPermission": false,
           "microphonePermission": false
         }

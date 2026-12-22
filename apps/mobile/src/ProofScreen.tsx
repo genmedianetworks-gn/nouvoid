@@ -20,6 +20,8 @@ import {
 } from './api';
 import { MyBills } from './Bills';
 import { MyExpenses } from './Expenses';
+import { MyForum } from './Forum';
+import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
 import { API_URL, fetchHealth } from './health';
 import { MyRegistration } from './Registration';
@@ -74,7 +76,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 3B</Text>
+      <Text style={styles.title}>Pembuktian Stage 4A</Text>
       <ApiStatus />
       {token === undefined ? (
         <ActivityIndicator />
@@ -235,6 +237,8 @@ function Account({
       <MyBills key={`dues-${version}`} token={token} path="/me/dues" title="Tagihan iuran saya" />
       <MyBills key={version} token={token} />
       <MyExpenses token={token} />
+      <MyForum token={token} />
+      <MyListings token={token} />
       <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>

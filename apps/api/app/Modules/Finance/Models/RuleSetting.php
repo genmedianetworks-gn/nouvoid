@@ -28,6 +28,12 @@ class RuleSetting extends Model
         return (string) self::current($key);
     }
 
+    /** @return list<string> */
+    public static function list(string $key): array
+    {
+        return (array) self::current($key);
+    }
+
     private static function current(string $key): mixed
     {
         $row = self::query()->where('key', $key)

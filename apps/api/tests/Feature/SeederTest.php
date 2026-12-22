@@ -46,6 +46,6 @@ class SeederTest extends TestCase
         $this->assertSame(4, Organization::count());
         $this->assertSame(10, BoardAssignment::count());
         $this->assertSame($invoices, DB::table('invoices')->count());
-        $this->assertSame(7, Role::count());
+        $this->assertSame(9, Role::count());
     }
 }
