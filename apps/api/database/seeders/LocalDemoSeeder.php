@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Modules\Finance\Actions\IssueInvoice;
+use App\Modules\Finance\Dues\Actions\GenerateDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Models\FeeSchedule;
 use App\Modules\Finance\Models\FinancialAccount;
@@ -178,10 +179,36 @@ class LocalDemoSeeder extends Seeder
             }
         }
 
+        $this->dues($national, $regional, $chapter, $privater);
+
         $issue = app(IssueInvoice::class);
         $issue->handle($chapter, $member, InvoicePurpose::Renewal, 'contoh', $member->id, "contoh-anggota-{$member->id}");
         $issue->handle($national, $privater, InvoicePurpose::Renewal, 'contoh', $privater->id, "contoh-privater-{$privater->id}");
         $issue->handle($regional, $chapter, InvoicePurpose::ChapterAnnualDue, 'contoh', $chapter->id, "contoh-chapter-{$chapter->id}");
+    }
+
+    /** Tarif iuran contoh, privater yang sudah membayar sampai bulan depan, dan tagihan periode berjalan. */
+    private function dues(Organization $national, Organization $regional, Organization $chapter, MemberProfile $privater): void
+    {
+        foreach ([
+            [$national, InvoicePurpose::ChapterAnnualDue, null, 100_000, []],
+            [$national, InvoicePurpose::RegionalMonthlyDue, $regional->id, 300_000, ['period_unit' => 'bulan']],
+            [$chapter, InvoicePurpose::Renewal, null, 50_000, ['is_mandatory' => true, 'effective_from' => '2026-02-01']],
+        ] as [$organization, $purpose, $subject, $amount, $extra]) {
+            FeeSchedule::query()->firstOrCreate(
+                [
+                    'organization_id' => $organization->id, 'purpose' => $purpose->value,
+                    'subject_organization_id' => $subject, 'effective_from' => $extra['effective_from'] ?? '2026-01-01',
+                ],
+                $extra + ['amount' => $amount, 'period_unit' => 'tahun'],
+            );
+        }
+
+        $privater->activeMembership()->whereNull('paid_until')->first()?->update(['paid_until' => now()->addDays(5)->toDateString()]);
+
+        foreach (GenerateDues::TYPES as $type) {
+            app(GenerateDues::class)->handle($type);
+        }
     }
 
     private function organization(string $name, string $type, Organization $parent): Organization

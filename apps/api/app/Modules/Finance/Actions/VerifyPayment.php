@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Finance\Dues\Actions\SettleDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Enums\PaymentStatus;
@@ -52,6 +53,9 @@ class VerifyPayment
                     'status' => $paid === $invoice->amount ? InvoiceStatus::Paid : InvoiceStatus::Partial,
                 ]);
                 AuditLog::record($verifier, 'invoice.paid', $invoice, $invoice->organization_id, $before);
+
+                // Pemulihan iuran ikut transaksi ini: gagal satu, batal semua.
+                app(SettleDues::class)->verified($invoice, $verifier);
 
                 return $payment;
             });

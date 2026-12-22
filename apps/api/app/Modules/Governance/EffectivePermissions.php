@@ -57,6 +57,16 @@ class EffectivePermissions
                 $permissions = $permissions->whereIn('permission', $allowed);
             }
 
+            // Menunggak: fitur organisasi ditutup. Regional tetap memverifikasi pembayaran
+            // chapter di wilayahnya agar chapter tidak ikut tertahan.
+            if ($assignment->organization->status === OrganizationStatus::Arrears) {
+                $allowed = [Permission::ViewStatusReason->value, Permission::PayOrgBills->value];
+                if ($assignment->organization->type === OrganizationType::Regional) {
+                    $allowed[] = Permission::VerifyPayments->value;
+                }
+                $permissions = $permissions->whereIn('permission', $allowed);
+            }
+
             return ['assignment' => $assignment, 'permissions' => $permissions->values()];
         });
     }

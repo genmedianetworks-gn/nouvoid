@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Finance\Dues\Actions\SettleDues;
 use App\Modules\Finance\Enums\PaymentStatus;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Governance\Models\AuditLog;
@@ -23,6 +24,7 @@ class RejectPayment
                 'verified_at' => now(), 'rejection_reason' => $reason,
             ]);
             AuditLog::record($verifier, 'payment.rejected', $payment, $invoice->organization_id, $before);
+            app(SettleDues::class)->rejected($invoice);
 
             return $payment;
         });

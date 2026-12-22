@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['type', 'parent_id', 'name', 'region', 'status', 'status_reason', 'legal_number'])]
+#[Fillable(['type', 'parent_id', 'name', 'region', 'status', 'status_reason', 'status_source', 'legal_number'])]
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */

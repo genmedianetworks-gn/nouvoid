@@ -105,15 +105,20 @@ class EffectivePermissionsTest extends GovernanceTestCase
 
         $this->assertFalse($this->allows($head, Permission::ManageAssignments, $this->chapterA));
         $this->actingAs($head)->getJson("/api/v1/organizations/{$this->chapterA->id}/status")
-            ->assertOk()->assertExactJson(['data' => ['status' => 'ditangguhkan', 'status_reason' => 'Berkas belum lengkap']]);
+            ->assertOk()->assertExactJson(['data' => [
+                'status' => 'ditangguhkan', 'status_reason' => 'Berkas belum lengkap', 'has_voting_right' => false, 'overdue' => [],
+            ]]);
     }
 
-    public function test_an_organization_in_arrears_keeps_management_rights(): void
+    /** Keputusan Stage 3B: menunggak menutup fitur organisasi, tagihan tetap bisa dibayar. */
+    public function test_an_organization_in_arrears_loses_management_but_can_still_pay(): void
     {
         $head = $this->officer($this->chapterA, 'ketua_chapter');
         $this->chapterA->update(['status' => 'menunggak', 'status_reason' => 'Iuran']);
 
-        $this->assertTrue($this->allows($head, Permission::ManageAssignments, $this->chapterA));
+        $this->assertFalse($this->allows($head, Permission::ManageAssignments, $this->chapterA));
+        $this->assertTrue($this->allows($head, Permission::PayOrgBills, $this->chapterA));
+        $this->assertTrue($this->allows($head, Permission::ViewStatusReason, $this->chapterA));
     }
 
     public function test_only_the_central_mitra_division_gets_partner_permissions(): void

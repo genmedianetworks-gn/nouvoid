@@ -13,23 +13,31 @@ function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export function MyBills({ token }: { token: string }) {
+export function MyBills({
+  token,
+  path = '/me/invoices',
+  title = 'Tagihan saya',
+}: {
+  token: string;
+  path?: string;
+  title?: string;
+}) {
   const [bills, setBills] = useState<Invoice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
 
   const load = useCallback(() => {
     setError(null);
-    api<Page<Invoice>>('/me/invoices', { token }).then(
+    api<Page<Invoice>>(path, { token }).then(
       ({ data }) => setBills(data),
       (e: ApiError) => setError(e.message),
     );
-  }, [token]);
+  }, [token, path]);
 
   useEffect(load, [load]);
 
   return (
-    <Card title="Tagihan saya">
+    <Card title={title}>
       {error ? (
         <>
           <Text style={styles.text} accessibilityRole="alert">

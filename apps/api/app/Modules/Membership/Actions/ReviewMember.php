@@ -3,6 +3,7 @@
 namespace App\Modules\Membership\Actions;
 
 use App\Models\User;
+use App\Modules\Finance\Dues\Period;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Membership\Enums\MemberType;
@@ -96,12 +97,10 @@ class ReviewMember
         return $registration;
     }
 
-    /** Hari terakhir yang tercakup. Bulan yang lebih pendek berakhir di hari terakhirnya. */
     private function paidUntil(CarbonImmutable $start, int $periods, Invoice $invoice): string
     {
         $unit = DB::table('fee_schedules')->where('id', $invoice->fee_schedule_id)->value('period_unit');
-        $end = $start->addMonthsNoOverflow($periods * ($unit === 'tahun' ? 12 : 1));
 
-        return ($end->day === $start->day ? $end->subDay() : $end)->toDateString();
+        return Period::lastDay($start, $periods, $unit)->toDateString();
     }
 }

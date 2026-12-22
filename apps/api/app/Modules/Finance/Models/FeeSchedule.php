@@ -17,14 +17,15 @@ class FeeSchedule extends Model
     {
         return [
             'amount' => 'integer', 'due_days' => 'integer', 'expires_unpaid' => 'boolean',
-            'allows_partial' => 'boolean', 'effective_from' => 'date:Y-m-d',
+            'allows_partial' => 'boolean', 'is_mandatory' => 'boolean', 'effective_from' => 'date:Y-m-d',
         ];
     }
 
     /** Tarif terbaru organisasi penerima yang sudah berlaku hari ini. */
-    public static function current(Organization $organization, InvoicePurpose $purpose): ?self
+    public static function current(Organization $organization, InvoicePurpose $purpose, ?Organization $subject = null): ?self
     {
         return self::query()->where('organization_id', $organization->id)->where('purpose', $purpose->value)
+            ->where('subject_organization_id', $subject?->id)
             ->where('effective_from', '<=', EffectivePermissions::today())
             ->orderByDesc('effective_from')->first();
     }

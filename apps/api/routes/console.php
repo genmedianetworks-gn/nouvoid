@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 Schedule::command('invoices:expire')->dailyAt('00:15')->timezone('Asia/Jakarta');
 Schedule::command('finance:resolve-voting')->everyMinute()->withoutOverlapping();
+Schedule::command('dues:generate')->dailyAt('00:20')->timezone('Asia/Jakarta')->withoutOverlapping();
+Schedule::command('dues:evaluate')->dailyAt('00:30')->timezone('Asia/Jakarta')->withoutOverlapping();

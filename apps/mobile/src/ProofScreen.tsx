@@ -20,6 +20,7 @@ import {
 } from './api';
 import { MyBills } from './Bills';
 import { MyExpenses } from './Expenses';
+import { MyMembership } from './Membership';
 import { API_URL, fetchHealth } from './health';
 import { MyRegistration } from './Registration';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
@@ -73,7 +74,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 3A</Text>
+      <Text style={styles.title}>Pembuktian Stage 3B</Text>
       <ApiStatus />
       {token === undefined ? (
         <ActivityIndicator />
@@ -230,6 +231,8 @@ function Account({
         <Button label="Keluar" onPress={logout} />
       </Card>
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
+      <MyMembership key={`membership-${version}`} token={token} changed={() => setVersion((n) => n + 1)} />
+      <MyBills key={`dues-${version}`} token={token} path="/me/dues" title="Tagihan iuran saya" />
       <MyBills key={version} token={token} />
       <MyExpenses token={token} />
       <MyPermissions token={token} />

@@ -21,6 +21,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'partners.review_documents': 'Periksa berkas mitra',
   'partners.approve_material': 'Setujui materi mitra',
   'org_bills.pay': 'Bayar tagihan organisasi',
+  'dues.manage': 'Kelola iuran',
 };
 
 export const SCOPE_LABELS = {

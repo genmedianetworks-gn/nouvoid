@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Modules\Finance\Dues\Http\DuesController;
+use App\Modules\Finance\Dues\Http\MyDuesController;
+use App\Modules\Finance\Dues\RequireUnlockedMember;
 use App\Modules\Finance\Http\CashController;
 use App\Modules\Finance\Http\ExpenseController;
 use App\Modules\Finance\Http\InvoiceController;
@@ -39,12 +42,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', MeController::class);
     Route::get('/me/profile', [ProfileController::class, 'show']);
-    Route::patch('/me/profile', [ProfileController::class, 'update']);
+    Route::patch('/me/profile', [ProfileController::class, 'update'])->middleware(RequireUnlockedMember::class);
     Route::get('/me/motorcycles', [MotorcycleController::class, 'index']);
-    Route::post('/me/motorcycles', [MotorcycleController::class, 'store']);
-    Route::patch('/me/motorcycles/{motorcycle}', [MotorcycleController::class, 'update'])
+    Route::post('/me/motorcycles', [MotorcycleController::class, 'store'])->middleware(RequireUnlockedMember::class);
+    Route::patch('/me/motorcycles/{motorcycle}', [MotorcycleController::class, 'update'])->middleware(RequireUnlockedMember::class)
         ->where('motorcycle', '[0-9]{1,18}');
-    Route::delete('/me/motorcycles/{motorcycle}', [MotorcycleController::class, 'destroy'])
+    Route::delete('/me/motorcycles/{motorcycle}', [MotorcycleController::class, 'destroy'])->middleware(RequireUnlockedMember::class)
         ->where('motorcycle', '[0-9]{1,18}');
 
     // Registrasi member dan chapter. Organisasi penerima dan pemeriksa selalu dibaca dari objeknya.
@@ -64,6 +67,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chapter-registrations/{chapterRegistration}/approve', [ChapterRegistrationController::class, 'approve']);
     Route::post('/chapter-registrations/{chapterRegistration}/cancel', [ChapterRegistrationController::class, 'cancel']);
     Route::get('/organizations/{organization}/members', [MemberDirectoryController::class, 'index']);
+
+    // Iuran dan perpanjangan. Cakupan diturunkan dari penugasan dan keanggotaan.
+    Route::get('/me/membership', [MyDuesController::class, 'membership']);
+    Route::get('/me/dues', [MyDuesController::class, 'dues']);
+    Route::post('/me/privater-renewals', [MyDuesController::class, 'renew'])->middleware('throttle:registrations');
+    Route::get('/dues/chapter-subscriptions', [DuesController::class, 'chapters']);
+    Route::get('/dues/regional', [DuesController::class, 'regionals']);
+    Route::get('/organizations/{organization}/membership-renewals', [DuesController::class, 'renewals']);
+    Route::post('/dues/generate', [DuesController::class, 'generate']);
+    Route::post('/dues/chapter-subscriptions/{due}/waive', [DuesController::class, 'waiveChapter']);
+    Route::post('/dues/regional/{due}/waive', [DuesController::class, 'waiveRegional']);
 
     // Kepengurusan. Organisasi selalu diambil dari alamat atau dari objeknya, bukan dari isi kiriman.
     Route::get('/me/permissions', MyPermissionsController::class);

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Finance\Models\Votable;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Enums\Permission;
+use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
 use Illuminate\Support\Collection;
@@ -21,7 +22,8 @@ class FinanceAccess
     /** Penugasan berlaku milik user di organisasi itu. */
     private function grants(User $user, Organization $organization): Collection
     {
-        if (! $this->permissions->isRunning($organization)) {
+        // Organisasi menunggak: buku kas dan pengajuan ikut ditutup.
+        if (! $this->permissions->isRunning($organization) || $organization->status === OrganizationStatus::Arrears) {
             return collect();
         }
 

@@ -15,7 +15,7 @@ export function Shell({ title, children }: { title: string; children: (token: st
       <h1 className={styles.title}>{title}</h1>
       <p>
         <a href="/registrasi">Registrasi</a> · <a href="/antrean">Antrean</a> · <a href="/anggota">Anggota</a> ·{" "}
-        <a href="/pembayaran">Pembayaran</a>
+        <a href="/pembayaran">Pembayaran</a> · <a href="/iuran">Iuran</a>
       </p>
       {token ? (
         <div key={token} className={styles.form}>

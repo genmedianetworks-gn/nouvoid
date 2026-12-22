@@ -54,6 +54,7 @@ class RoleSeeder extends Seeder
                 [Permission::ManageMembers, self::OWN],
                 [Permission::PublishReports, self::OWN],
                 [Permission::ModerateChapterRegistrations, self::OWN],
+                [Permission::ManageDues, self::OWN],
                 [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
             ], ['head' => true]],
             'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],

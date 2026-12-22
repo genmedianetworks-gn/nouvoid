@@ -13,6 +13,7 @@ use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Organization\Models\Organization;
 use App\Support\DomainError;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,8 @@ class IssueInvoice
         ?int $amount = null,
         ?User $actor = null,
         int $periods = 1,
+        ?FeeSchedule $schedule = null,
+        ?CarbonInterface $dueAt = null,
     ): Invoice {
         // Jumlah periode hanya ikut bila lebih dari satu, agar sidik tagihan lama tetap sama.
         $fingerprint = hash('sha256', json_encode([
@@ -47,8 +50,9 @@ class IssueInvoice
         $this->checkParties($recipient, $payer, $purpose);
 
         try {
-            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods) {
-                $schedule = $amount === null ? FeeSchedule::current($recipient, $purpose) : null;
+            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods, $schedule, $dueAt) {
+                // Iuran membawa tarif dan jatuh temponya sendiri: pemilik tarif bisa beda dari penerima.
+                $schedule ??= $amount === null ? FeeSchedule::current($recipient, $purpose) : null;
                 $total = $amount ?? ($schedule === null ? null : $schedule->amount * $periods);
                 if ($total === null) {
                     throw new DomainError('fee_not_set', 'Tarif untuk tagihan ini belum diatur.');
@@ -62,7 +66,7 @@ class IssueInvoice
                     ?? throw new DomainError('account_not_set', 'Organisasi penerima belum punya rekening tujuan.');
 
                 $days = $schedule?->due_days ?? RuleSetting::int('invoice.default_due_days');
-                $due = now('Asia/Jakarta')->addDays($days)->endOfDay()->startOfSecond();
+                $due = $dueAt ?? now('Asia/Jakarta')->addDays($days)->endOfDay()->startOfSecond();
                 $number = DB::scalar("select nextval('invoice_number_seq')");
 
                 $invoice = Invoice::query()->create([
@@ -84,7 +88,8 @@ class IssueInvoice
                     'allows_partial' => ! $purpose->isRegistration() && ($schedule?->allows_partial ?? false),
                     'status' => InvoiceStatus::Issued,
                     'due_at' => $due->utc(),
-                    'expires_at' => $schedule?->expires_unpaid ? $due : null,
+                    // Tagihan iuran tidak pernah kedaluwarsa.
+                    'expires_at' => $dueAt === null && $schedule?->expires_unpaid ? $due : null,
                     'idempotency_key' => $idempotencyKey,
                     'request_fingerprint' => $fingerprint,
                     'created_by' => $actor?->id,
