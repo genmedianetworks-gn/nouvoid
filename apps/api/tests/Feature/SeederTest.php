@@ -38,12 +38,14 @@ class SeederTest extends TestCase
         $this->seed(NationalOrganizationSeeder::class);
         $this->seed(RoleSeeder::class);
         $this->seed(LocalDemoSeeder::class);
+        // Jumlah tagihan iuran bergantung tanggal, jadi yang diperiksa: seed kedua tidak menambah.
+        $invoices = DB::table('invoices')->count();
         $this->seed(LocalDemoSeeder::class);
 
         $this->assertSame(8, MemberProfile::count());
         $this->assertSame(4, Organization::count());
         $this->assertSame(10, BoardAssignment::count());
-        $this->assertSame(3, DB::table('invoices')->count());
+        $this->assertSame($invoices, DB::table('invoices')->count());
         $this->assertSame(7, Role::count());
     }
 }
