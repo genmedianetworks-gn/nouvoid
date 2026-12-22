@@ -11,6 +11,7 @@ use Database\Seeders\NationalOrganizationSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SeederTest extends TestCase
@@ -35,6 +36,7 @@ class SeederTest extends TestCase
     public function test_demo_data_is_idempotent_on_local(): void
     {
         $this->app['env'] = 'local';
+        Storage::fake('local');
         $this->seed(NationalOrganizationSeeder::class);
         $this->seed(RoleSeeder::class);
         $this->seed(LocalDemoSeeder::class);
@@ -42,10 +44,12 @@ class SeederTest extends TestCase
         $invoices = DB::table('invoices')->count();
         $this->seed(LocalDemoSeeder::class);
 
-        $this->assertSame(8, MemberProfile::count());
+        $this->assertSame(9, MemberProfile::count());
         $this->assertSame(4, Organization::count());
-        $this->assertSame(10, BoardAssignment::count());
+        $this->assertSame(11, BoardAssignment::count());
         $this->assertSame($invoices, DB::table('invoices')->count());
         $this->assertSame(9, Role::count());
+        $this->assertSame(2, DB::table('partners')->count());
+        $this->assertSame('aktif', DB::table('partner_subscriptions')->orderBy('id')->value('status'));
     }
 }

@@ -14,6 +14,7 @@ enum InvoicePurpose: string
     case RegionalMonthlyDue = 'iuran_bulanan_regional';
     case PartnerSubscription = 'langganan_mitra';
     case Order = 'pesanan';
+    case PartnerService = 'layanan_mitra';
 
     /** Tingkat organisasi yang boleh menjadi pembayar; null berarti pembayarnya anggota. */
     public function payerOrganizationType(): ?OrganizationType
@@ -31,7 +32,7 @@ enum InvoicePurpose: string
         return match ($this) {
             self::MemberRegistration, self::Renewal => [OrganizationType::Chapter, OrganizationType::National],
             self::ChapterRegistration, self::ChapterAnnualDue => [OrganizationType::Regional],
-            self::RegionalMonthlyDue, self::PartnerSubscription => [OrganizationType::National],
+            self::RegionalMonthlyDue, self::PartnerSubscription, self::PartnerService => [OrganizationType::National],
             self::Order => OrganizationType::cases(),
         };
     }
@@ -39,6 +40,12 @@ enum InvoicePurpose: string
     public function isRegistration(): bool
     {
         return $this === self::MemberRegistration || $this === self::ChapterRegistration;
+    }
+
+    /** Tagihan mitra dibayar atas nama akun, anggota maupun bukan. */
+    public function isPartner(): bool
+    {
+        return $this === self::PartnerSubscription || $this === self::PartnerService;
     }
 
     public function accountType(): string

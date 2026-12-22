@@ -3,12 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Community\Actions\ListingActions;
 use App\Modules\Community\Models\ForumCategory;
 use App\Modules\Finance\Actions\IssueInvoice;
+use App\Modules\Finance\Actions\SubmitPayment;
+use App\Modules\Finance\Actions\VerifyPayment;
 use App\Modules\Finance\Dues\Actions\GenerateDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Models\FeeSchedule;
 use App\Modules\Finance\Models\FinancialAccount;
+use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Actions\BoardService;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Position;
@@ -19,7 +23,15 @@ use App\Modules\Membership\Actions\JoinChapter;
 use App\Modules\Membership\Actions\RecordPrivater;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Organization\Models\Organization;
+use App\Modules\Organization\Models\OrgUnit;
+use App\Modules\Partners\Actions\Applications;
+use App\Modules\Partners\Actions\Engagement;
+use App\Modules\Partners\Actions\Reviews;
+use App\Modules\Partners\Actions\Subscriptions;
+use App\Modules\Partners\Actions\Vouchers;
+use App\Modules\Partners\Models\Partner;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -57,6 +69,7 @@ class LocalDemoSeeder extends Seeder
             $this->board($regional, $chapter, $member, $privater);
             $this->finance($regional, $chapter, $member, $privater);
             $this->forum($chapter);
+            $this->partners($regional, $chapter);
         });
     }
 
@@ -202,6 +215,86 @@ class LocalDemoSeeder extends Seeder
                 ['organization_type' => $organization->type->value, 'visibility' => $visibility],
             );
         }
+    }
+
+    /** Mitra contoh: satu aktif milik akun usaha, satu milik anggota yang menunggu diperiksa. Berkasnya gambar polos. */
+    private function partners(Organization $regional, Organization $chapter): void
+    {
+        ForumCategory::query()->where('name', 'Obrolan Nasional')->update(['relevant_bengkel' => true, 'relevant_toko' => true]);
+        if (Partner::query()->exists()) {
+            return;
+        }
+        $national = Organization::national();
+        $term = Term::query()->where('organization_id', $national->id)->where('status', 'aktif')->first();
+        if ($term === null) {
+            return;
+        }
+
+        $staff = $this->member($this->account('divisimitra@example.test', 'Divisi Mitra Contoh'), 'anggota_chapter', 'DEMO-0009');
+        if (! $staff->activeMembership()->exists()) {
+            app(JoinChapter::class)->handle($staff, $chapter, Carbon::parse('2026-01-15'));
+        }
+        $unit = OrgUnit::query()->firstOrCreate(['organization_id' => $national->id, 'function' => 'mitra'], ['name' => 'Divisi Mitra Contoh']);
+        $position = Position::query()->firstOrCreate(
+            ['organization_id' => $national->id, 'name' => 'Pemeriksa Mitra Contoh'],
+            ['organization_type' => 'nasional', 'org_unit_id' => $unit->id, 'level' => 'divisi', 'role_id' => Role::query()->where('code', 'divisi_mitra')->sole()->id],
+        );
+        if (! BoardAssignment::query()->where('position_id', $position->id)->exists()) {
+            app(BoardService::class)->assign($term, ['position_id' => $position->id, 'member_number' => 'DEMO-0009'], User::findByEmail('admin@example.test'));
+        }
+
+        $owner = $this->account('mitra@example.test', 'Pemilik Bengkel Contoh');
+        $partner = $this->application($owner, $regional, 'bengkel', 'Bengkel Contoh');
+        app(Subscriptions::class)->subscribe($owner, $partner, 'premium', 'contoh');
+        app(Subscriptions::class)->approve($staff->user, $partner);
+        $invoice = Invoice::query()->findOrFail($partner->subscriptions()->sole()->invoice_id);
+        $payment = app(SubmitPayment::class)->handle($owner, $invoice, $this->picture(2), [
+            'amount' => $invoice->amount, 'transferred_on' => now('Asia/Jakarta')->toDateString(),
+        ]);
+        app(VerifyPayment::class)->handle(User::findByEmail('bendaharapusat@example.test'), $payment);
+
+        $member = User::findByEmail('anggota@example.test');
+        app(ListingActions::class)->createForPartner($owner, $partner->refresh(), [
+            'category' => 'sparepart', 'title' => 'Kampas rem contoh', 'description' => 'Data contoh.',
+            'price' => 85_000, 'condition' => 'baru', 'location' => 'Kota Contoh',
+        ], 'contoh-listing');
+        app(Reviews::class)->create($member, $partner, 5, 'Pengerjaan rapi (ulasan contoh).');
+        app(Engagement::class)->view($partner, $member, 'direktori');
+        app(Engagement::class)->whatsappClick($member, $partner, 'direktori');
+        $voucher = app(Vouchers::class)->create($owner, $partner, [
+            'title' => 'Potongan servis contoh', 'terms' => 'Sekali pakai.', 'quota' => 10,
+            'valid_from' => now('Asia/Jakarta')->toDateString(), 'valid_until' => now('Asia/Jakarta')->addMonths(2)->toDateString(),
+        ]);
+        app(Vouchers::class)->decide($staff->user, $voucher, true, null);
+
+        $pending = $this->application($member, $regional, 'toko', 'Toko Contoh');
+        app(Subscriptions::class)->subscribe($member, $pending, 'pro', 'contoh');
+    }
+
+    private function application(User $owner, Organization $regional, string $kind, string $name): Partner
+    {
+        $applications = app(Applications::class);
+        $partner = $applications->create($owner, [
+            'kind' => $kind, 'regional_id' => $regional->id, 'business_name' => $name, 'address' => 'Jalan Contoh 1',
+            'maps_url' => 'https://maps.example.com/contoh', 'hours' => '09.00-17.00', 'services' => 'Layanan contoh',
+            'whatsapp' => '6281200000000',
+        ]);
+        foreach ($kind === 'bengkel' ? ['ktp', 'tampak_depan', 'area_kerja'] : ['ktp', 'stok'] as $type) {
+            $applications->addDocument($owner, $partner, $type, $this->picture(1));
+        }
+
+        return $partner;
+    }
+
+    /** Gambar polos sebagai pengganti berkas; tidak pernah berkas asli. */
+    private function picture(int $shade): UploadedFile
+    {
+        $image = imagecreatetruecolor(80, 60);
+        imagefill($image, 0, 0, imagecolorallocate($image, 90, 120, 60 * $shade));
+        $path = tempnam(sys_get_temp_dir(), 'contoh');
+        imagepng($image, $path);
+
+        return new UploadedFile($path, 'contoh.png', 'image/png', null, true);
     }
 
     /** Tarif iuran contoh, privater yang sudah membayar sampai bulan depan, dan tagihan periode berjalan. */

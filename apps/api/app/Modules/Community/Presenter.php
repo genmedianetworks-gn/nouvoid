@@ -41,12 +41,13 @@ class Presenter
 
     public function listing(Listing $listing, User $user): array
     {
-        $listing->loadMissing('author', 'media');
-        $own = $listing->author->user_id === $user->id;
+        $listing->loadMissing('author', 'media', 'partner');
+        $own = $listing->seller_user_id === $user->id;
+        $partner = $listing->partner;
         $moderator = $this->access->canModerate($user, $listing->organization_id);
         $status = $listing->effectiveStatus();
         $contactable = $listing->whatsapp !== null && $status === 'aktif' && ! $listing->isHidden()
-            && ! $this->blocks->between($user->id, $listing->author->user_id);
+            && ! $this->blocks->between($user->id, $listing->seller_user_id);
         $editable = $own && ! $listing->isHidden();
 
         return [
@@ -54,7 +55,9 @@ class Presenter
             'description' => $listing->description, 'price' => $listing->price, 'condition' => $listing->condition,
             'location' => $listing->location, 'status' => $status, 'closed_reason' => $listing->closedReason(),
             'expires_at' => $listing->expires_at->toIso8601String(), 'created_at' => $listing->created_at->toIso8601String(),
-            'seller' => $this->author($listing->author),
+            'seller' => $listing->author ? $this->author($listing->author)
+                : ['member_id' => null, 'name' => $partner->business_name, 'verified' => false],
+            'partner' => $partner ? ['id' => $partner->id, 'name' => $partner->business_name, 'badge' => $partner->badge()] : null,
             'media' => $this->media($listing),
             'whatsapp' => $own ? $listing->whatsapp : null,
             'whatsapp_url' => $contactable ? 'https://wa.me/'.$listing->whatsapp : null,

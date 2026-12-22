@@ -15,6 +15,7 @@ use App\Modules\Community\Presenter;
 use App\Modules\Finance\Http\ReadsIdempotencyKey;
 use App\Modules\Membership\Http\RespondsWithPages;
 use App\Modules\Moderation\Blocks;
+use App\Modules\Partners\Actions\Placements;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,9 +39,17 @@ class ThreadController extends Controller
         $query = Thread::query()->where('category_id', $forumCategory->id)->whereNull('hidden_at')
             ->with('author', 'media')->withCount(['posts' => fn ($q) => $q->whereNull('hidden_at')])
             ->orderByDesc('last_activity_at')->orderByDesc('id');
+        $pinned = app(Placements::class)->live()->where('type', 'pin_thread')->where('forum_category_id', $forumCategory->id)->pluck('thread_id')->all();
+        if ($pinned !== []) {
+            $query->reorder()->orderByRaw('case when id in ('.implode(',', array_map('intval', $pinned)).') then 0 else 1 end')
+                ->orderByDesc('last_activity_at')->orderByDesc('id');
+        }
 
         return $this->page($this->blocks->exclude($query, $request->user()->id)->paginate(20), fn (Thread $thread) => $this->summary($thread) + [
             'replies_count' => $thread->posts_count,
+            // Pin berbayar selalu ditandai.
+            'pinned' => in_array($thread->id, $pinned, true),
+            'paid' => in_array($thread->id, $pinned, true),
             'cover' => $this->presenter->media($thread)[0]['variants']['thumb']['url'] ?? null,
         ]);
     }

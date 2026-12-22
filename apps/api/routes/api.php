@@ -35,6 +35,10 @@ use App\Modules\Moderation\Http\RulesController;
 use App\Modules\Organization\Http\OrganizationController;
 use App\Modules\Organization\Http\OrganizationStatusController;
 use App\Modules\Organization\Http\OrgUnitController;
+use App\Modules\Partners\Http\DirectoryController;
+use App\Modules\Partners\Http\MemberController;
+use App\Modules\Partners\Http\OwnerController;
+use App\Modules\Partners\Http\StaffController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->middleware('throttle:60,1');
@@ -194,4 +198,68 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/moderation/violations/{violation}/revoke', [RestrictionController::class, 'revokeViolation']);
     Route::post('/moderation/restrictions', [RestrictionController::class, 'store']);
     Route::post('/moderation/restrictions/{restriction}/lift', [RestrictionController::class, 'lift']);
+});
+
+// Mitra: bagian publik.
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/partner-packages', [DirectoryController::class, 'packages']);
+    Route::get('/partners', [DirectoryController::class, 'index']);
+    Route::get('/partners/{partner}', [DirectoryController::class, 'show']);
+    Route::get('/partners/{partner}/reviews', [DirectoryController::class, 'reviews']);
+    Route::get('/placements/banners', [DirectoryController::class, 'banners']);
+});
+
+// Mitra: pemilik, anggota, dan pemeriksa. Organisasi, harga, dan prorata selalu dihitung server.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/partner-regions', [OwnerController::class, 'regions']);
+    Route::get('/me/partners', [OwnerController::class, 'index']);
+    Route::get('/me/partners/{partner}', [OwnerController::class, 'show']);
+    Route::get('/me/partners/{partner}/upgrade-quote', [OwnerController::class, 'quote']);
+    Route::get('/me/partners/{partner}/stats', [OwnerController::class, 'stats']);
+    Route::get('/me/inquiries', [MemberController::class, 'inquiries']);
+    Route::get('/inquiries/{inquiry}/messages', [MemberController::class, 'messages']);
+    Route::get('/vouchers', [MemberController::class, 'vouchers']);
+
+    Route::middleware('throttle:community')->group(function () {
+        Route::post('/me/partners', [OwnerController::class, 'store']);
+        Route::patch('/me/partners/{partner}', [OwnerController::class, 'update']);
+        Route::post('/me/partners/{partner}/subscriptions', [OwnerController::class, 'subscribe']);
+        Route::post('/me/partners/{partner}/renew', [OwnerController::class, 'subscribe']);
+        Route::post('/me/partners/{partner}/upgrade', [OwnerController::class, 'upgrade']);
+        Route::post('/me/partners/{partner}/cancel', [OwnerController::class, 'cancel']);
+        Route::post('/me/partners/{partner}/pins', [OwnerController::class, 'pin']);
+        Route::post('/me/partners/{partner}/banners', [OwnerController::class, 'banner']);
+        Route::post('/me/partners/{partner}/placement-purchases', [OwnerController::class, 'purchase']);
+        Route::post('/me/partners/{partner}/vouchers', [OwnerController::class, 'voucher']);
+        Route::post('/me/partners/{partner}/listings', [OwnerController::class, 'listing']);
+        Route::post('/me/partners/{partner}/showcases', [OwnerController::class, 'showcase']);
+        Route::post('/me/partners/{partner}/guarantee-claims', [OwnerController::class, 'claim']);
+        Route::post('/me/partners/{partner}/rating-appeals', [OwnerController::class, 'appeal']);
+        Route::post('/partners/{partner}/reviews', [MemberController::class, 'review']);
+        Route::post('/partner-reviews/{partnerReview}/reply', [MemberController::class, 'reply']);
+        Route::post('/partners/{partner}/whatsapp-click', [MemberController::class, 'whatsapp']);
+        Route::post('/partners/{partner}/leads', [MemberController::class, 'lead']);
+        Route::post('/partners/{partner}/inquiries', [MemberController::class, 'ask']);
+        Route::post('/inquiries/{inquiry}/messages', [MemberController::class, 'send']);
+        Route::post('/vouchers/{voucher}/claim', [MemberController::class, 'claim']);
+    });
+    Route::middleware('throttle:media')->group(function () {
+        Route::post('/me/partners/{partner}/documents', [OwnerController::class, 'document']);
+        Route::post('/me/partners/{partner}/highlights', [OwnerController::class, 'highlight']);
+    });
+
+    Route::get('/partner-review-queue', [StaffController::class, 'queue']);
+    Route::post('/partners/{partner}/approve', [StaffController::class, 'approve']);
+    Route::post('/partners/{partner}/reject', [StaffController::class, 'reject']);
+    Route::post('/partners/{partner}/regional-input', [StaffController::class, 'regionalInput']);
+    Route::post('/partners/{partner}/revoke', [StaffController::class, 'revoke']);
+    Route::post('/partners/{partner}/connected-members', [StaffController::class, 'connect']);
+    Route::post('/partners/{partner}/archive-listings', [StaffController::class, 'archiveListings']);
+    Route::post('/partners/{partner}/benefit-usage', [StaffController::class, 'benefitUsage']);
+    Route::post('/partner-placements/{placement}/{decision}', [StaffController::class, 'decidePlacement'])->whereIn('decision', ['approve', 'reject']);
+    Route::post('/partner-vouchers/{voucher}/{decision}', [StaffController::class, 'decideVoucher'])->whereIn('decision', ['approve', 'reject']);
+    Route::post('/guarantee-claims/{claim}/decide', [StaffController::class, 'decideClaim']);
+    Route::post('/guarantee-claims/{claim}/record-refund', [StaffController::class, 'recordRefund']);
+    Route::post('/rating-downgrades/{downgrade}/decide', [StaffController::class, 'decideDowngrade']);
+    Route::put('/forum-categories/{forumCategory}/partner-relevance', [StaffController::class, 'relevance']);
 });

@@ -31,6 +31,11 @@ abstract class Content extends Model
         return $this->belongsTo(MemberProfile::class, $this->authorColumn());
     }
 
+    public function authorUserId(): int
+    {
+        return $this->author->user_id;
+    }
+
     /** Organisasi yang moderatornya menangani konten ini. */
     abstract public function organizationId(): int;
 

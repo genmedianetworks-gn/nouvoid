@@ -10,6 +10,8 @@ use App\Modules\Finance\Enums\PaymentStatus;
 use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Governance\Models\AuditLog;
+use App\Modules\Partners\Actions\Placements;
+use App\Modules\Partners\Actions\Subscriptions;
 use App\Support\DomainError;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +58,8 @@ class VerifyPayment
 
                 // Pemulihan iuran ikut transaksi ini: gagal satu, batal semua.
                 app(SettleDues::class)->verified($invoice, $verifier);
+                app(Subscriptions::class)->activate($invoice, $verifier);
+                app(Placements::class)->paid($invoice);
 
                 return $payment;
             });

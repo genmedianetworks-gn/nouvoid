@@ -118,9 +118,10 @@ class IssueInvoice
     private function checkParties(Organization $recipient, User|MemberProfile|Organization $payer, InvoicePurpose $purpose): void
     {
         $expected = $purpose->payerOrganizationType();
-        // Pendaftar membayar atas nama akunnya, hanya untuk registrasi.
+        // Pendaftar dan mitra membayar atas nama akunnya.
         $payerFits = match (true) {
-            $payer instanceof User => $purpose->isRegistration(),
+            $payer instanceof User => $purpose->isRegistration() || $purpose->isPartner(),
+            $purpose->isPartner() => false,
             $expected === null => $payer instanceof MemberProfile,
             default => $payer instanceof Organization && $payer->type === $expected,
         };

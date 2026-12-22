@@ -12,6 +12,9 @@ use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Moderation\Models\ContentReport;
 use App\Modules\Moderation\Models\ContentViolation;
+use App\Modules\Partners\Actions\Placements;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerReview;
 use App\Support\DomainError;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +28,7 @@ class Moderate
         return $this->locked($user, $target, function (Content $target) use ($user, $reason, $violation) {
             $this->applyHide($user, $target, $reason);
             $this->closeReports($user, $target::KIND, $target->id, 'ditindak', 'sembunyikan', $reason);
-            $this->recordViolation($user, $target::KIND, $target->id, $target->author->id, $violation, null);
+            $this->recordViolation($user, $target::KIND, $target->id, $target->authorUserId(), $target->author?->id, $violation, null);
         });
     }
 
@@ -65,22 +68,30 @@ class Moderate
 
             $allowed = match ($report->target_type) {
                 'user' => ['tindak', 'tolak'],
-                'listing' => ['sembunyikan', 'tolak'],
+                'listing', 'ulasan' => ['sembunyikan', 'tolak'],
+                'partner' => ['tindak', 'tolak'],
                 default => ['sembunyikan', 'kunci', 'tolak'],
             };
             if (! in_array($action, $allowed, true)) {
                 throw new DomainError('invalid_action', 'Tindakan itu tidak berlaku untuk laporan ini.');
             }
 
-            if ($action === 'sembunyikan') {
+            if ($action === 'sembunyikan' && $target instanceof PartnerReview) {
+                $this->hideReview($user, $target, $note ?? 'Melanggar aturan komunitas.');
+            } elseif ($action === 'sembunyikan') {
                 $this->applyHide($user, $target, $note ?? 'Melanggar aturan komunitas.');
             }
             if ($action === 'kunci') {
                 $this->applyLock($user, $target instanceof Post ? Thread::query()->lockForUpdate()->findOrFail($target->thread_id) : $target, true);
             }
             if ($action !== 'tolak') {
-                $member = $target instanceof Content ? $target->author->id : $target->id;
-                $this->recordViolation($user, $report->target_type, $report->target_id, $member, $violation, $report->id);
+                [$owner, $member] = match (true) {
+                    $target instanceof Content => [$target->authorUserId(), $target->author?->id],
+                    $target instanceof PartnerReview => [$target->member->user_id, $target->member_profile_id],
+                    $target instanceof Partner => [$target->owner_user_id, $target->owner->memberProfile?->id],
+                    default => [$target->user_id, $target->id],
+                };
+                $this->recordViolation($user, $report->target_type, $report->target_id, $owner, $member, $violation, $report->id);
             }
             $this->closeReports($user, $report->target_type, $report->target_id, $action === 'tolak' ? 'ditolak' : 'ditindak', $action, $note);
 
@@ -102,10 +113,11 @@ class Moderate
         });
     }
 
-    public function target(string $type, int $id): Content|MemberProfile
+    public function target(string $type, int $id): Content|MemberProfile|Partner|PartnerReview
     {
         $model = match ($type) {
             'thread' => Thread::class, 'post' => Post::class, 'listing' => Listing::class, 'user' => MemberProfile::class,
+            'partner' => Partner::class, 'ulasan' => PartnerReview::class,
         };
 
         return $model::query()->lockForUpdate()->findOrFail($id);
@@ -125,9 +137,16 @@ class Moderate
     public function authorize(User $user, Content $target): void
     {
         abort_unless($this->access->canModerate($user, $target->organizationId()), 403);
-        if ($target->author->user_id === $user->id) {
+        if ($target->authorUserId() === $user->id) {
             throw new DomainError('self_moderation', 'Anda tidak bisa memoderasi konten sendiri.', 403);
         }
+    }
+
+    private function hideReview(User $user, PartnerReview $review, string $reason): void
+    {
+        $before = $review->attributesToArray();
+        $review->update(['status' => 'disembunyikan', 'hidden_at' => now(), 'hidden_by' => $user->id, 'hidden_reason' => $reason]);
+        AuditLog::record($user, 'partner_review.hidden', $review, null, $before);
     }
 
     private function applyHide(User $user, Content $target, string $reason): void
@@ -168,15 +187,16 @@ class Moderate
             });
     }
 
-    private function recordViolation(User $user, string $type, int $id, int $memberId, ?string $category, ?int $reportId): void
+    private function recordViolation(User $user, string $type, int $id, int $ownerId, ?int $memberId, ?string $category, ?int $reportId): void
     {
         if ($category === null || ContentViolation::query()->where('target_type', $type)->where('target_id', $id)->whereNull('revoked_at')->exists()) {
             return;
         }
         $violation = ContentViolation::query()->create([
-            'member_profile_id' => $memberId, 'target_type' => $type, 'target_id' => $id, 'category' => $category,
+            'member_profile_id' => $memberId, 'user_id' => $ownerId, 'target_type' => $type, 'target_id' => $id, 'category' => $category,
             'report_id' => $reportId, 'recorded_by' => $user->id, 'recorded_at' => now(),
         ]);
         AuditLog::record($user, 'violation.recorded', $violation);
+        app(Placements::class)->violated($ownerId);
     }
 }
