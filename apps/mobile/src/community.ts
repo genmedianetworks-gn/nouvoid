@@ -54,13 +54,14 @@ export async function pickPhoto(): Promise<Photo | null> {
 }
 
 /** XMLHttpRequest, sama seperti unggah bukti: fetch Expo tidak menerima berkas { uri }. */
-export function uploadPhoto(token: string, photo: Photo): Promise<number> {
+export function uploadPhoto(token: string, photo: Photo, path = '/media', fields: Record<string, string> = {}): Promise<number> {
   const form = new FormData();
+  Object.entries(fields).forEach(([name, value]) => form.append(name, value));
   form.append('image', photo as unknown as Blob);
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${API_URL}/api/v1/media`);
+    request.open('POST', `${API_URL}/api/v1${path}`);
     request.setRequestHeader('Accept', 'application/json');
     request.setRequestHeader('Authorization', `Bearer ${token}`);
     request.timeout = 60_000;

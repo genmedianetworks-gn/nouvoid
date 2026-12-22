@@ -10,6 +10,7 @@ use App\Modules\Community\Presenter;
 use App\Modules\Finance\Http\ReadsIdempotencyKey;
 use App\Modules\Membership\Http\RespondsWithPages;
 use App\Modules\Moderation\Blocks;
+use App\Modules\Partners\Actions\Engagement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,7 +46,7 @@ class ListingController extends Controller
         // % dan _ dari pengguna dicari apa adanya.
         $like = fn (string $text) => '%'.addcslashes($text, '%_\\').'%';
 
-        $query = Listing::query()->onSale()->with('author', 'media')
+        $query = Listing::query()->onSale()->with('author', 'media', 'partner')
             ->when($filters['q'] ?? null, fn ($q, $text) => $q->where(fn ($w) => $w->where('title', 'ilike', $like($text))->orWhere('description', 'ilike', $like($text))))
             ->when($filters['category'] ?? null, fn ($q, $value) => $q->where('category', $value))
             ->when($filters['condition'] ?? null, fn ($q, $value) => $q->where('condition', $value))
@@ -53,6 +54,11 @@ class ListingController extends Controller
             ->when(isset($filters['max_price']), fn ($q) => $q->where('price', '<=', $filters['max_price']))
             ->when($filters['location'] ?? null, fn ($q, $text) => $q->where('location', 'ilike', $like($text)))
             ->when($filters['organization_id'] ?? null, fn ($q, $value) => $q->where('organization_id', $value))
+            // Prioritas pencarian hanya berlaku selama langganan mitra aktif.
+            ->when(($filters['sort'] ?? 'newest') === 'newest', fn ($q) => $q->orderByRaw("coalesce((select (p.benefits->>'search_priority')::int from partner_subscriptions s
+                join partner_packages p on p.id = s.package_id join partners m on m.id = s.partner_id
+                where s.partner_id = listings.partner_id and s.status = 'aktif' and s.starts_at <= ? and s.ends_at > ?
+                and m.badge_hold_at is null order by s.id desc limit 1), 0) desc", [now(), now()]))
             ->orderBy($column, $direction)->orderByDesc('id');
 
         return $this->page($blocks->exclude($query, $user->id)->paginate(20), fn (Listing $l) => $this->presenter->listing($l, $user));
@@ -63,7 +69,7 @@ class ListingController extends Controller
         $request->validate(['status' => ['sometimes', Rule::in(['aktif', 'terjual', 'ditutup'])], 'page' => ['sometimes', 'integer', 'min:1']]);
         $user = $request->user();
         $member = $this->access->member($user);
-        $this->listings->expire($member->id);
+        $this->listings->expire($user->id);
 
         $page = Listing::query()->where('seller_member_id', $member->id)->with('author', 'media')
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
@@ -76,11 +82,14 @@ class ListingController extends Controller
     {
         $user = $request->user();
         $this->access->member($user);
-        $own = $listing->author->user_id === $user->id;
+        $own = $listing->seller_user_id === $user->id;
         $visible = $own || $this->access->canModerate($user, $listing->organization_id)
             || (! $listing->isHidden() && $listing->effectiveStatus() !== 'ditutup'
-                && ! in_array($listing->author->user_id, $blocks->hiddenFrom($user->id), true));
+                && ! in_array($listing->seller_user_id, $blocks->hiddenFrom($user->id), true));
         abort_unless($visible, 404);
+        if ($listing->partner_id) {
+            app(Engagement::class)->view($listing->partner, $user, (string) $request->query('source', 'langsung'), $listing->id);
+        }
 
         return $this->respond($request, $listing);
     }

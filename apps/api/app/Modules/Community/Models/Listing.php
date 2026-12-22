@@ -2,7 +2,9 @@
 
 namespace App\Modules\Community\Models;
 
+use App\Modules\Partners\Models\Partner;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Listing extends Content
 {
@@ -23,6 +25,17 @@ class Listing extends Content
     public function authorColumn(): string
     {
         return 'seller_member_id';
+    }
+
+    /** Listing mitra bisa dimiliki akun usaha tanpa profil anggota. */
+    public function authorUserId(): int
+    {
+        return $this->seller_user_id;
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
     }
 
     public function organizationId(): int

@@ -23,6 +23,7 @@ import { MyExpenses } from './Expenses';
 import { MyForum } from './Forum';
 import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
+import { MyPartners, PartnerDirectory } from './Partner';
 import { API_URL, fetchHealth } from './health';
 import { MyRegistration } from './Registration';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
@@ -76,7 +77,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 4A</Text>
+      <Text style={styles.title}>Pembuktian Stage 4B</Text>
       <ApiStatus />
       {token === undefined ? (
         <ActivityIndicator />
@@ -239,6 +240,8 @@ function Account({
       <MyExpenses token={token} />
       <MyForum token={token} />
       <MyListings token={token} />
+      <MyPartners token={token} />
+      <PartnerDirectory token={token} />
       <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>

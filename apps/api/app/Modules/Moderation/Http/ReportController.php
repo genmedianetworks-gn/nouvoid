@@ -22,7 +22,7 @@ class ReportController extends Controller
     public function store(Request $request, SubmitReport $submit): JsonResponse
     {
         $data = $request->validate([
-            'target_type' => ['required', Rule::in(['thread', 'post', 'listing', 'user'])],
+            'target_type' => ['required', Rule::in(['thread', 'post', 'listing', 'user', 'partner', 'ulasan'])],
             'target_id' => ['required', 'integer', 'min:1'],
             'reason' => ['required', Rule::in(ContentReport::REASONS)],
             'note' => ['nullable', 'string', 'max:500'],

@@ -3,11 +3,11 @@
 namespace App\Modules\Content;
 
 use App\Models\User;
-use App\Modules\Community\Models\Content;
 use App\Modules\Content\Models\Media;
 use App\Modules\Finance\Models\RuleSetting;
 use App\Support\DomainError;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,12 +56,13 @@ class MediaStorage
     }
 
     /**
+     * Pemilik media adalah model dengan konstanta KIND.
      * Mengganti foto milik konten dengan daftar ini. Hanya unggahan sendiri yang belum dipakai,
      * atau yang sudah menempel di konten itu. Panggil di dalam transaksi.
      *
      * @param  list<int>  $ids
      */
-    public function attach(User $user, Content $owner, array $ids, int $max): void
+    public function attach(User $user, Model $owner, array $ids, int $max): void
     {
         if (count($ids) > $max) {
             throw new DomainError('too_many_images', "Paling banyak {$max} foto.");

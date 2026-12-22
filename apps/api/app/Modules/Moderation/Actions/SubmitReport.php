@@ -11,6 +11,8 @@ use App\Modules\Community\Models\Thread;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Moderation\Models\ContentReport;
 use App\Modules\Organization\Models\Organization;
+use App\Modules\Partners\Models\Partner;
+use App\Modules\Partners\Models\PartnerReview;
 use App\Support\DomainError;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -53,6 +55,17 @@ class SubmitReport
                 ['author_name' => $member->full_name]];
         }
 
+        // Laporan mitra dan ulasan ditangani pusat.
+        if ($type === 'partner' || $type === 'ulasan') {
+            $model = $type === 'partner'
+                ? Partner::query()->where('status', 'lolos')->findOrFail($id)
+                : PartnerReview::query()->where('status', 'terbit')->findOrFail($id);
+
+            return $type === 'partner'
+                ? [$model->owner_user_id, Organization::national()->id, ['title' => $model->business_name, 'body' => $model->address]]
+                : [$model->member->user_id, Organization::national()->id, ['body' => $model->body, 'rating' => $model->rating, 'author_name' => $model->member->full_name]];
+        }
+
         $target = match ($type) {
             'thread' => Thread::query()->findOrFail($id),
             'post' => Post::query()->findOrFail($id),
@@ -60,9 +73,9 @@ class SubmitReport
         };
         $this->requireVisible($user, $target);
 
-        return [$target->author->user_id, $target->organizationId(), [
+        return [$target->authorUserId(), $target->organizationId(), [
             'title' => $target->title, 'body' => $target->body ?? $target->description, 'price' => $target->price,
-            'author_name' => $target->author->full_name, 'media_ids' => $type === 'post' ? [] : $target->media->pluck('id')->all(),
+            'author_name' => $target->author?->full_name ?? $target->partner->business_name, 'media_ids' => $type === 'post' ? [] : $target->media->pluck('id')->all(),
         ]];
     }
 

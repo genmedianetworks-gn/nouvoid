@@ -65,6 +65,7 @@ class RoleSeeder extends Seeder
             'divisi_mitra' => ['Divisi mitra', 'nasional', [
                 [Permission::ReviewPartnerDocuments, self::OWN],
                 [Permission::ApprovePartnerMaterial, self::OWN],
+                [Permission::RevokePartners, self::OWN],
             ], ['unit' => 'mitra']],
             'ketua_regional' => ['Ketua regional', 'regional', [
                 [Permission::ManageUnits, self::OWN],
@@ -76,6 +77,7 @@ class RoleSeeder extends Seeder
                 [Permission::PublishReports, self::OWN],
                 [Permission::PayOrgBills, self::OWN],
                 [Permission::ScreenChapterRegistrations, self::OWN],
+                [Permission::PartnerLocalInput, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [

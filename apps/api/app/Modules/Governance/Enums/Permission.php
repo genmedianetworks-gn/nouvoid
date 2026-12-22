@@ -25,4 +25,6 @@ enum Permission: string
     case ManageDues = 'dues.manage';
     case ModerateContent = 'content.moderate';
     case ManageForumCategories = 'forum_categories.manage';
+    case PartnerLocalInput = 'partners.local_input';
+    case RevokePartners = 'partners.revoke';
 }

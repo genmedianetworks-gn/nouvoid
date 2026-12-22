@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Community\ForumAccess;
 use App\Modules\Content\MediaStorage;
 use App\Modules\Finance\Models\RuleSetting;
+use App\Modules\Partners\Models\Partner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,10 @@ class MediaController extends Controller
             'image' => ['required', 'file', 'max:'.RuleSetting::int('media.max_kb')],
             'alt_text' => ['nullable', 'string', 'max:200'],
         ]);
-        $access->writer($request->user());
+        // Pemilik usaha mitra boleh mengunggah foto listing walau bukan anggota.
+        if (! Partner::query()->where('owner_user_id', $request->user()->id)->where('status', 'lolos')->exists()) {
+            $access->writer($request->user());
+        }
 
         return response()->json(['data' => $storage->shape($storage->store($request->user(), $data['image'], $data['alt_text'] ?? null))], 201);
     }

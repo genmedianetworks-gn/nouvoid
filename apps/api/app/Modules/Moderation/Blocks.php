@@ -2,6 +2,7 @@
 
 namespace App\Modules\Moderation;
 
+use App\Modules\Community\Models\Listing;
 use App\Support\DomainError;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,14 @@ class Blocks
     {
         $hidden = $this->hiddenFrom($userId);
 
-        return $hidden === [] ? $query : $query->whereDoesntHave('author', fn ($q) => $q->whereIn('user_id', $hidden));
+        if ($hidden === []) {
+            return $query;
+        }
+        // Listing mitra bisa tanpa profil anggota; pemiliknya ada di baris listing.
+        if ($query->getModel() instanceof Listing) {
+            return $query->whereNotIn('seller_user_id', $hidden);
+        }
+
+        return $query->whereDoesntHave('author', fn ($q) => $q->whereIn('user_id', $hidden));
     }
 }
