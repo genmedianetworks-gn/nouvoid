@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
+
+/** Bentuk error tunggal untuk /api: {code, message, errors}. */
+final class ApiErrors
+{
+    public static function render(Throwable $e): ?JsonResponse
+    {
+        [$status, $code, $message] = match (true) {
+            $e instanceof DomainError => [$e->status, $e->errorCode, $e->getMessage()],
+            $e instanceof ValidationException => [422, 'validation_failed', 'Data yang dikirim tidak valid.'],
+            $e instanceof AuthenticationException => [401, 'unauthenticated', 'Silakan masuk dulu.'],
+            $e instanceof HttpExceptionInterface => match ($e->getStatusCode()) {
+                403 => [403, 'forbidden', 'Anda tidak berhak melakukan ini.'],
+                404 => [404, 'not_found', 'Data tidak ditemukan.'],
+                405 => [405, 'method_not_allowed', 'Metode tidak diizinkan.'],
+                429 => [429, 'too_many_requests', 'Terlalu banyak permintaan. Coba lagi nanti.'],
+                default => [$e->getStatusCode(), 'http_error', 'Permintaan gagal.'],
+            },
+            // Selain itu biarkan Laravel yang menangani (500; detail hanya saat debug).
+            default => [null, null, null],
+        };
+
+        if ($status === null) {
+            return null;
+        }
+
+        return response()->json(
+            [
+                'code' => $code,
+                'message' => $message,
+                'errors' => $e instanceof ValidationException ? $e->errors() : (object) [],
+            ],
+            $status,
+            $e instanceof HttpExceptionInterface ? $e->getHeaders() : [],
+        );
+    }
+}
