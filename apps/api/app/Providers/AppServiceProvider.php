@@ -34,8 +34,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Motorcycle::class, MotorcyclePolicy::class);
         Gate::policy(Organization::class, OrganizationPolicy::class);
 
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
-            ->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
+        // Batas per akun menahan tebakan password; batas per IP menahan coba banyak email.
+        RateLimiter::for('login', function (Request $request) {
+            $email = $request->input('email');
+
+            return [
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('akun:'.Str::lower(is_string($email) ? $email : '').'|'.$request->ip()),
+            ];
+        });
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }
 }

@@ -19,10 +19,15 @@ class AuthController extends Controller
         $user = User::findByEmail($request->string('email'));
         $password = $request->string('password')->toString();
 
-        // Hash tiruan menyamakan waktu respons saat akun tidak ada atau tanpa password.
-        $valid = Hash::check($password, $user?->password ?? Hash::make('tanpa-akun'));
+        if ($user?->password === null) {
+            // Satu kerja bcrypt juga di sini, agar waktu respons tidak membedakan akun yang ada.
+            Hash::make($password);
+            $valid = false;
+        } else {
+            $valid = Hash::check($password, $user->password);
+        }
 
-        if (! $user || $user->password === null || ! $valid) {
+        if (! $valid) {
             throw new DomainError('invalid_credentials', 'Email atau password salah.');
         }
 

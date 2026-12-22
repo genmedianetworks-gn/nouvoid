@@ -79,4 +79,19 @@ class LoginTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($other)->getJson('/api/v1/me')->assertOk();
     }
+
+    public function test_a_non_string_email_is_a_validation_error(): void
+    {
+        $this->postJson('/api/v1/auth/login', ['email' => ['a'], 'password' => 'x', 'device_name' => 'test'])
+            ->assertStatus(422)->assertJsonPath('code', 'validation_failed');
+    }
+
+    public function test_one_address_cannot_spray_many_emails(): void
+    {
+        foreach (range(1, 20) as $i) {
+            $this->login("sasaran{$i}@example.test", 'salah')->assertStatus(422);
+        }
+
+        $this->login('sasaran21@example.test', 'salah')->assertStatus(429);
+    }
 }
