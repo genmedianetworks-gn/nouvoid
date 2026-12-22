@@ -41,6 +41,8 @@ class ProfileController extends Controller
             'joined_at' => $profile->joined_at?->toDateString(),
             'type' => $profile->type->value,
             'status' => $profile->status->value,
+            // Hanya privater: masa berlaku yang sudah dibayar.
+            'paid_until' => $membership?->paid_until?->toDateString(),
             'membership' => $membership ? [
                 'joined_at' => $membership->joined_at->toDateString(),
                 'organization' => OrganizationSummary::forMember($membership->organization),

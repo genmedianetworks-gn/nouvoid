@@ -41,6 +41,7 @@ class RoleSeeder extends Seeder
     private function roles(): array
     {
         $treasurer = [[Permission::VerifyPayments, self::OWN], [Permission::RecordCash, self::OWN]];
+        $decide = [Permission::DecideMemberRegistrations, self::OWN];
 
         return [
             'ketua_pusat' => ['Ketua pusat', 'nasional', [
@@ -52,8 +53,10 @@ class RoleSeeder extends Seeder
                 [Permission::ViewStatusReason, [self::OWN, self::DESCENDANT]],
                 [Permission::ManageMembers, self::OWN],
                 [Permission::PublishReports, self::OWN],
+                [Permission::ModerateChapterRegistrations, self::OWN],
+                [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
             ], ['head' => true]],
-            'bendahara_pusat' => ['Bendahara pusat', 'nasional', $treasurer, []],
+            'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],
             'divisi_mitra' => ['Divisi mitra', 'nasional', [
                 [Permission::ReviewPartnerDocuments, self::OWN],
                 [Permission::ApprovePartnerMaterial, self::OWN],
@@ -67,6 +70,7 @@ class RoleSeeder extends Seeder
                 [Permission::ViewStatusReason, [self::OWN, self::CHILD]],
                 [Permission::PublishReports, self::OWN],
                 [Permission::PayOrgBills, self::OWN],
+                [Permission::ScreenChapterRegistrations, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [
@@ -78,8 +82,10 @@ class RoleSeeder extends Seeder
                 [Permission::PublishReports, self::OWN],
                 [Permission::ViewStatusReason, self::OWN],
                 [Permission::PayOrgBills, self::OWN],
+                $decide,
+                [Permission::ViewMembers, self::OWN],
             ], ['head' => true]],
-            'bendahara_chapter' => ['Bendahara chapter', 'chapter', $treasurer, []],
+            'bendahara_chapter' => ['Bendahara chapter', 'chapter', [...$treasurer, $decide, [Permission::ViewMembers, self::OWN]], []],
         ];
     }
 }

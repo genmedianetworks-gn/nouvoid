@@ -20,10 +20,20 @@ class RuleSetting extends Model
     /** Nilai yang berlaku hari ini (WIB). */
     public static function int(string $key): int
     {
+        return (int) self::current($key);
+    }
+
+    public static function string(string $key): string
+    {
+        return (string) self::current($key);
+    }
+
+    private static function current(string $key): mixed
+    {
         $row = self::query()->where('key', $key)
             ->where('effective_from', '<=', EffectivePermissions::today())
             ->orderByDesc('effective_from')->first();
 
-        return $row ? (int) $row->value : throw new RuntimeException("Aturan {$key} belum diisi.");
+        return $row ? $row->value : throw new RuntimeException("Aturan {$key} belum diisi.");
     }
 }

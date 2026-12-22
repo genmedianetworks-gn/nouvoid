@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'memberRegistration', 'chapterRegistration'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
@@ -81,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(10)->by('akun:'.$request->user()?->id));
+        RateLimiter::for('registrations', fn (Request $request) => Limit::perMinute(10)->by('registrasi:'.$request->user()?->id));
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }
 }

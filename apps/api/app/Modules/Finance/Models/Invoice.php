@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finance\Models;
 
+use App\Models\User;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Enums\PaymentStatus;
@@ -38,6 +39,11 @@ class Invoice extends Model
     public function payerMember(): BelongsTo
     {
         return $this->belongsTo(MemberProfile::class, 'payer_member_profile_id');
+    }
+
+    public function payerUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payer_user_id');
     }
 
     public function payments(): HasMany

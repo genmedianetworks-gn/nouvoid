@@ -39,6 +39,7 @@ class LocalDemoSeeder extends Seeder
             $this->organization('Chapter Contoh B', 'chapter', $regional);
 
             $this->account('baru@example.test', 'Akun Tanpa Keanggotaan');
+            $this->account('calonketua@example.test', 'Calon Ketua Contoh');
 
             $member = $this->member($this->account('anggota@example.test', 'Anggota Contoh'), 'anggota_chapter', 'DEMO-0001');
             if (! $member->activeMembership()->exists()) {
@@ -126,6 +127,9 @@ class LocalDemoSeeder extends Seeder
             [$chapter, InvoicePurpose::Renewal, 50_000, false],
             [$national, InvoicePurpose::Renewal, 15_000, false],
             [$regional, InvoicePurpose::ChapterAnnualDue, 100_000, true],
+            [$chapter, InvoicePurpose::MemberRegistration, 25_000, false],
+            [$national, InvoicePurpose::MemberRegistration, 15_000, false],
+            [$regional, InvoicePurpose::ChapterRegistration, 200_000, false],
         ] as [$organization, $purpose, $amount, $partial]) {
             FeeSchedule::query()->firstOrCreate(
                 ['organization_id' => $organization->id, 'purpose' => $purpose->value, 'effective_from' => '2026-01-01'],

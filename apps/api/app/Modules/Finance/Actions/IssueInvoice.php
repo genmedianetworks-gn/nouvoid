@@ -25,16 +25,19 @@ class IssueInvoice
     /** $amount hanya untuk tagihan tanpa tarif tetap, misalnya total pesanan. */
     public function handle(
         Organization $recipient,
-        MemberProfile|Organization $payer,
+        User|MemberProfile|Organization $payer,
         InvoicePurpose $purpose,
         string $referenceType,
         int $referenceId,
         string $idempotencyKey,
         ?int $amount = null,
         ?User $actor = null,
+        int $periods = 1,
     ): Invoice {
+        // Jumlah periode hanya ikut bila lebih dari satu, agar sidik tagihan lama tetap sama.
         $fingerprint = hash('sha256', json_encode([
             $recipient->id, $payer::class, $payer->id, $purpose->value, $referenceType, $referenceId, $amount,
+            ...($periods === 1 ? [] : [$periods]),
         ]));
 
         if ($existing = $this->replay($idempotencyKey, $fingerprint)) {
@@ -44,9 +47,9 @@ class IssueInvoice
         $this->checkParties($recipient, $payer, $purpose);
 
         try {
-            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint) {
+            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods) {
                 $schedule = $amount === null ? FeeSchedule::current($recipient, $purpose) : null;
-                $total = $amount ?? $schedule?->amount;
+                $total = $amount ?? ($schedule === null ? null : $schedule->amount * $periods);
                 if ($total === null) {
                     throw new DomainError('fee_not_set', 'Tarif untuk tagihan ini belum diatur.');
                 }
@@ -71,12 +74,14 @@ class IssueInvoice
                     'account_holder' => $account->account_holder,
                     'payer_member_profile_id' => $payer instanceof MemberProfile ? $payer->id : null,
                     'payer_organization_id' => $payer instanceof Organization ? $payer->id : null,
+                    'payer_user_id' => $payer instanceof User ? $payer->id : null,
                     'purpose' => $purpose,
                     'reference_type' => $referenceType,
                     'reference_id' => $referenceId,
                     'fee_schedule_id' => $schedule?->id,
                     'amount' => $total,
-                    'allows_partial' => $schedule?->allows_partial ?? false,
+                    // Registrasi tidak bisa dicicil.
+                    'allows_partial' => ! $purpose->isRegistration() && ($schedule?->allows_partial ?? false),
                     'status' => InvoiceStatus::Issued,
                     'due_at' => $due->utc(),
                     'expires_at' => $schedule?->expires_unpaid ? $due : null,
@@ -105,12 +110,15 @@ class IssueInvoice
         return $invoice;
     }
 
-    private function checkParties(Organization $recipient, MemberProfile|Organization $payer, InvoicePurpose $purpose): void
+    private function checkParties(Organization $recipient, User|MemberProfile|Organization $payer, InvoicePurpose $purpose): void
     {
         $expected = $purpose->payerOrganizationType();
-        $payerFits = $expected === null
-            ? $payer instanceof MemberProfile
-            : $payer instanceof Organization && $payer->type === $expected;
+        // Pendaftar membayar atas nama akunnya, hanya untuk registrasi.
+        $payerFits = match (true) {
+            $payer instanceof User => $purpose->isRegistration(),
+            $expected === null => $payer instanceof MemberProfile,
+            default => $payer instanceof Organization && $payer->type === $expected,
+        };
         // Organisasi membayar ke induknya.
         $parentFits = ! $payer instanceof Organization || $payer->parent_id === $recipient->id;
 

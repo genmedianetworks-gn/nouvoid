@@ -13,8 +13,12 @@ use App\Modules\Governance\Http\PositionController;
 use App\Modules\Governance\Http\RoleController;
 use App\Modules\Governance\Http\TermController;
 use App\Modules\Identity\Http\AuthController;
+use App\Modules\Membership\Http\ChapterRegistrationController;
+use App\Modules\Membership\Http\MemberDirectoryController;
+use App\Modules\Membership\Http\MemberRegistrationController;
 use App\Modules\Membership\Http\MotorcycleController;
 use App\Modules\Membership\Http\ProfileController;
+use App\Modules\Membership\Http\RegistrationOptionsController;
 use App\Modules\Organization\Http\OrganizationController;
 use App\Modules\Organization\Http\OrganizationStatusController;
 use App\Modules\Organization\Http\OrgUnitController;
@@ -25,6 +29,7 @@ Route::get('/health', HealthController::class)->middleware('throttle:60,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware('throttle:public')->group(function () {
+    Route::get('/membership/registration-options', RegistrationOptionsController::class);
     Route::get('/organizations', [OrganizationController::class, 'index']);
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])
         ->where('organization', '[0-9]{1,18}');
@@ -41,6 +46,24 @@ Route::middleware('auth:sanctum')->group(function () {
         ->where('motorcycle', '[0-9]{1,18}');
     Route::delete('/me/motorcycles/{motorcycle}', [MotorcycleController::class, 'destroy'])
         ->where('motorcycle', '[0-9]{1,18}');
+
+    // Registrasi member dan chapter. Organisasi penerima dan pemeriksa selalu dibaca dari objeknya.
+    Route::get('/me/member-registrations', [MemberRegistrationController::class, 'mine']);
+    Route::post('/me/member-registrations', [MemberRegistrationController::class, 'store'])->middleware('throttle:registrations');
+    Route::get('/organizations/{organization}/member-registrations', [MemberRegistrationController::class, 'queue']);
+    Route::get('/member-registrations/{memberRegistration}', [MemberRegistrationController::class, 'show']);
+    Route::post('/member-registrations/{memberRegistration}/approve', [MemberRegistrationController::class, 'approve']);
+    Route::post('/member-registrations/{memberRegistration}/reject', [MemberRegistrationController::class, 'reject']);
+    Route::post('/member-registrations/{memberRegistration}/cancel', [MemberRegistrationController::class, 'cancel']);
+    Route::get('/me/chapter-registrations', [ChapterRegistrationController::class, 'mine']);
+    Route::post('/me/chapter-registrations', [ChapterRegistrationController::class, 'store'])->middleware('throttle:registrations');
+    Route::get('/chapter-registrations', [ChapterRegistrationController::class, 'index']);
+    Route::get('/chapter-registrations/{chapterRegistration}', [ChapterRegistrationController::class, 'show']);
+    Route::post('/chapter-registrations/{chapterRegistration}/screen', [ChapterRegistrationController::class, 'screen']);
+    Route::post('/chapter-registrations/{chapterRegistration}/moderate', [ChapterRegistrationController::class, 'moderate']);
+    Route::post('/chapter-registrations/{chapterRegistration}/approve', [ChapterRegistrationController::class, 'approve']);
+    Route::post('/chapter-registrations/{chapterRegistration}/cancel', [ChapterRegistrationController::class, 'cancel']);
+    Route::get('/organizations/{organization}/members', [MemberDirectoryController::class, 'index']);
 
     // Kepengurusan. Organisasi selalu diambil dari alamat atau dari objeknya, bukan dari isi kiriman.
     Route::get('/me/permissions', MyPermissionsController::class);

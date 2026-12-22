@@ -14,6 +14,9 @@ class InvoiceAccess
 
     public function isPayer(User $user, Invoice $invoice): bool
     {
+        if ($invoice->payer_user_id !== null) {
+            return $invoice->payer_user_id === $user->id;
+        }
         if ($invoice->payer_member_profile_id !== null) {
             return $invoice->payerMember->user_id === $user->id;
         }

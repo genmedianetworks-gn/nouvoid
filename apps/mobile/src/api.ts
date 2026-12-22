@@ -22,6 +22,7 @@ export type Profile = {
   type: 'anggota_chapter' | 'privater';
   status: string;
   membership: { organization: Organization } | null;
+  paid_until: string | null;
 };
 
 export type Motorcycle = { id: number; variant: string; year: number; color: string | null };
@@ -47,7 +48,12 @@ export const tokenStore = {
 
 export async function api<T>(
   path: string,
-  options: { method?: string; token?: string; body?: unknown } = {},
+  options: {
+    method?: string;
+    token?: string;
+    body?: unknown;
+    idempotencyKey?: string;
+  } = {},
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
@@ -59,6 +65,7 @@ export async function api<T>(
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
       },
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,

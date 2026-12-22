@@ -39,7 +39,7 @@ class PaymentController extends Controller
 
         $page = Payment::query()->where('status', PaymentStatus::Pending)
             ->whereHas('invoice', fn ($q) => $q->whereIn('organization_id', $organizations))
-            ->with(['invoice.organization', 'invoice.payerOrganization', 'invoice.payerMember'])
+            ->with(['invoice.organization', 'invoice.payerOrganization', 'invoice.payerMember', 'invoice.payerUser'])
             ->orderBy('id')->paginate(20);
 
         return response()->json([

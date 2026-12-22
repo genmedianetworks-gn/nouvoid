@@ -18,4 +18,8 @@ enum Permission: string
     case ReviewPartnerDocuments = 'partners.review_documents';
     case ApprovePartnerMaterial = 'partners.approve_material';
     case PayOrgBills = 'org_bills.pay';
+    case DecideMemberRegistrations = 'member_registrations.decide';
+    case ScreenChapterRegistrations = 'chapter_registrations.screen';
+    case ModerateChapterRegistrations = 'chapter_registrations.moderate';
+    case ViewMembers = 'members.view';
 }

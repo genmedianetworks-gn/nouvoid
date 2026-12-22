@@ -29,9 +29,10 @@ class InvoiceController extends Controller
 
         $page = Invoice::query()
             ->where(fn ($q) => $q->whereIn('payer_organization_id', $organizations)
+                ->orWhere('payer_user_id', $user->id)
                 ->when($profile, fn ($q) => $q->orWhere('payer_member_profile_id', $profile)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
-            ->with(['organization', 'payerOrganization', 'payerMember'])
+            ->with(['organization', 'payerOrganization', 'payerMember', 'payerUser'])
             ->orderByDesc('id')->paginate(20);
 
         return response()->json([

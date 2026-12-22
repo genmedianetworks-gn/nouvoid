@@ -36,6 +36,11 @@ enum InvoicePurpose: string
         };
     }
 
+    public function isRegistration(): bool
+    {
+        return $this === self::MemberRegistration || $this === self::ChapterRegistration;
+    }
+
     public function accountType(): string
     {
         return $this === self::Order ? 'merchandise' : 'umum';

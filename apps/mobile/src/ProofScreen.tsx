@@ -21,6 +21,7 @@ import {
 import { MyBills } from './Bills';
 import { MyExpenses } from './Expenses';
 import { API_URL, fetchHealth } from './health';
+import { MyRegistration } from './Registration';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
 import { Button, Card, styles } from './ui';
 
@@ -72,7 +73,7 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 2B</Text>
+      <Text style={styles.title}>Pembuktian Stage 3A</Text>
       <ApiStatus />
       {token === undefined ? (
         <ActivityIndicator />
@@ -201,7 +202,9 @@ function Account({
   token: string;
   signOut: (message: string | null) => void;
 }) {
-  const me = useLoad('me', () => api<{ data: Me }>('/me', { token }));
+  // Naik setelah ada perubahan registrasi, agar tagihan dan profil dimuat ulang.
+  const [version, setVersion] = useState(0);
+  const me = useLoad(`me-${version}`, () => api<{ data: Me }>('/me', { token }));
   const expired = me.state.kind === 'error' && me.state.error.code === 'unauthenticated';
 
   useEffect(() => {
@@ -226,14 +229,15 @@ function Account({
         </Loaded>
         <Button label="Keluar" onPress={logout} />
       </Card>
-      <MyBills token={token} />
+      <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
+      <MyBills key={version} token={token} />
       <MyExpenses token={token} />
       <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>
           {({ data }) =>
             data.member ? (
-              <MemberDetail token={token} />
+              <MemberDetail key={version} token={token} />
             ) : (
               <Text style={styles.text}>Akun ini belum menjadi anggota.</Text>
             )
@@ -293,6 +297,9 @@ function MemberDetail({ token }: { token: string }) {
               Jenis: {data.type === 'privater' ? 'Privater' : 'Anggota chapter'}
             </Text>
             <Text style={styles.text}>Status: {data.status}</Text>
+            {data.paid_until && (
+              <Text style={styles.text}>Terbayar sampai: {data.paid_until}</Text>
+            )}
             <Text style={styles.text}>
               Organisasi:{' '}
               {data.membership
