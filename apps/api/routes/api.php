@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Modules\Finance\Http\InvoiceController;
+use App\Modules\Finance\Http\PaymentController;
 use App\Modules\Governance\Http\BoardController;
 use App\Modules\Governance\Http\MyPermissionsController;
 use App\Modules\Governance\Http\PositionController;
@@ -60,4 +62,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/terms/{term}/close', [TermController::class, 'close']);
     Route::post('/terms/{term}/assignments', [BoardController::class, 'assign']);
     Route::post('/assignments/{assignment}/end', [BoardController::class, 'end']);
+
+    // Tagihan dan pembayaran. Penerima dan pemverifikasi selalu dibaca dari invoice.
+    Route::get('/me/invoices', [InvoiceController::class, 'mine']);
+    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
+    Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:uploads');
+    Route::get('/payments/pending', [PaymentController::class, 'pending']);
+    Route::get('/payments/{payment}/proof-url', [PaymentController::class, 'proofUrl']);
+    Route::post('/payments/{payment}/verify', [PaymentController::class, 'verify']);
+    Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject']);
 });

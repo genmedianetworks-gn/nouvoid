@@ -20,6 +20,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'reports.publish': 'Terbitkan laporan',
   'partners.review_documents': 'Periksa berkas mitra',
   'partners.approve_material': 'Setujui materi mitra',
+  'org_bills.pay': 'Bayar tagihan organisasi',
 };
 
 export const SCOPE_LABELS = {

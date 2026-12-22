@@ -60,18 +60,20 @@ export async function api<T>(
   path: string,
   options: { method?: string; token?: string | null; body?: unknown } = {},
 ): Promise<T> {
+  // FormData (unggah berkas) dikirim apa adanya; browser yang mengisi Content-Type-nya.
+  const isForm = options.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api/v1${path}`, {
       method: options.method ?? "GET",
       headers: {
         Accept: "application/json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.body && !isForm ? { "Content-Type": "application/json" } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
       },
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      body: isForm ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(isForm ? 60_000 : 10_000),
     });
   } catch {
     throw new ApiError("offline", "Tidak dapat terhubung ke API. Periksa koneksi Anda.");

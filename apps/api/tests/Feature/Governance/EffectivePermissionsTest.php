@@ -29,7 +29,7 @@ class EffectivePermissionsTest extends GovernanceTestCase
         $this->assertSame($this->chapterA->id, $data[0]['organization']['id']);
         $this->assertEqualsCanonicalizing([
             'units.manage', 'positions.manage', 'terms.manage', 'assignments.manage',
-            'payments.verify', 'reports.publish', 'org.view_status_reason',
+            'payments.verify', 'reports.publish', 'org.view_status_reason', 'org_bills.pay',
         ], array_column($data[0]['permissions'], 'code'));
         $this->assertSame(['sendiri'], array_values(array_unique(array_column($data[0]['permissions'], 'scope'))));
     }

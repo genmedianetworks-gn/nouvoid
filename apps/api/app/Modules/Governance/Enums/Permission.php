@@ -17,4 +17,5 @@ enum Permission: string
     case PublishReports = 'reports.publish';
     case ReviewPartnerDocuments = 'partners.review_documents';
     case ApprovePartnerMaterial = 'partners.approve_material';
+    case PayOrgBills = 'org_bills.pay';
 }

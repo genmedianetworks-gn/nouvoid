@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Modules\Finance\Enums;
+
+use App\Modules\Organization\Enums\OrganizationType;
+
+/** Jenis tagihan menurut dokumen sumber. Harus sama dengan check constraint. */
+enum InvoicePurpose: string
+{
+    case MemberRegistration = 'registrasi_member';
+    case ChapterRegistration = 'registrasi_chapter';
+    case Renewal = 'perpanjangan';
+    case ChapterAnnualDue = 'iuran_tahunan_chapter';
+    case RegionalMonthlyDue = 'iuran_bulanan_regional';
+    case PartnerSubscription = 'langganan_mitra';
+    case Order = 'pesanan';
+
+    /** Tingkat organisasi yang boleh menjadi pembayar; null berarti pembayarnya anggota. */
+    public function payerOrganizationType(): ?OrganizationType
+    {
+        return match ($this) {
+            self::ChapterRegistration, self::ChapterAnnualDue => OrganizationType::Chapter,
+            self::RegionalMonthlyDue => OrganizationType::Regional,
+            default => null,
+        };
+    }
+
+    /** @return list<OrganizationType> */
+    public function recipientTypes(): array
+    {
+        return match ($this) {
+            self::MemberRegistration, self::Renewal => [OrganizationType::Chapter, OrganizationType::National],
+            self::ChapterRegistration, self::ChapterAnnualDue => [OrganizationType::Regional],
+            self::RegionalMonthlyDue, self::PartnerSubscription => [OrganizationType::National],
+            self::Order => OrganizationType::cases(),
+        };
+    }
+
+    public function accountType(): string
+    {
+        return $this === self::Order ? 'merchandise' : 'umum';
+    }
+}

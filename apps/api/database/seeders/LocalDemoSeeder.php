@@ -3,9 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Finance\Actions\IssueInvoice;
+use App\Modules\Finance\Enums\InvoicePurpose;
+use App\Modules\Finance\Models\FeeSchedule;
+use App\Modules\Finance\Models\FinancialAccount;
 use App\Modules\Governance\Actions\BoardService;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Position;
+use App\Modules\Governance\Models\Role;
 use App\Modules\Governance\Models\SystemAdmin;
 use App\Modules\Governance\Models\Term;
 use App\Modules\Membership\Actions\JoinChapter;
@@ -47,6 +52,7 @@ class LocalDemoSeeder extends Seeder
             }
 
             $this->board($regional, $chapter, $member, $privater);
+            $this->finance($regional, $chapter, $member, $privater);
         });
     }
 
@@ -97,6 +103,61 @@ class LocalDemoSeeder extends Seeder
                 'mandate_basis' => 'Data contoh', 'term' => $current,
             ], $admin);
         }
+    }
+
+    /** Rekening, tarif, bendahara, dan tagihan contoh. Nomor rekeningnya fiktif. */
+    private function finance(Organization $regional, Organization $chapter, MemberProfile $member, MemberProfile $privater): void
+    {
+        $national = Organization::national();
+
+        foreach ([[$national, '0000000001'], [$regional, '0000000002'], [$chapter, '0000000003']] as [$organization, $number]) {
+            FinancialAccount::query()->firstOrCreate(
+                ['organization_id' => $organization->id, 'type' => 'umum', 'status' => 'aktif'],
+                [
+                    'organization_type' => $organization->type->value, 'name' => 'Kas umum',
+                    'bank_name' => 'Bank Contoh', 'account_number' => $number, 'account_holder' => 'Rekening Contoh',
+                ],
+            );
+        }
+
+        foreach ([
+            [$chapter, InvoicePurpose::Renewal, 50_000, false],
+            [$national, InvoicePurpose::Renewal, 15_000, false],
+            [$regional, InvoicePurpose::ChapterAnnualDue, 100_000, true],
+        ] as [$organization, $purpose, $amount, $partial]) {
+            FeeSchedule::query()->firstOrCreate(
+                ['organization_id' => $organization->id, 'purpose' => $purpose->value, 'effective_from' => '2026-01-01'],
+                ['amount' => $amount, 'period_unit' => $organization->is($national) ? 'bulan' : 'tahun', 'allows_partial' => $partial],
+            );
+        }
+
+        // Bendahara contoh di tiap tingkat.
+        foreach ([
+            [$chapter, 'bendahara_chapter', 'bendahara@example.test', 'DEMO-0004', $chapter],
+            [$regional, 'bendahara_regional', 'bendaharareg@example.test', 'DEMO-0005', $chapter],
+            [$national, 'bendahara_pusat', 'bendaharapusat@example.test', 'DEMO-0006', $chapter],
+        ] as [$organization, $role, $email, $number, $home]) {
+            $profile = $this->member($this->account($email, 'Bendahara Contoh '.$organization->type->value), 'anggota_chapter', $number);
+            if (! $profile->activeMembership()->exists()) {
+                app(JoinChapter::class)->handle($profile, $home, Carbon::parse('2026-01-15'));
+            }
+
+            $term = Term::query()->where('organization_id', $organization->id)->where('status', 'aktif')->first();
+            $position = Position::query()->firstOrCreate(
+                ['organization_id' => $organization->id, 'name' => 'Pemegang Kas Contoh'],
+                ['organization_type' => $organization->type->value, 'level' => 'inti', 'role_id' => Role::query()->where('code', $role)->sole()->id],
+            );
+            if ($term !== null && ! BoardAssignment::query()->where('position_id', $position->id)->exists()) {
+                app(BoardService::class)->assign($term, [
+                    'position_id' => $position->id, 'member_number' => $number,
+                ], User::findByEmail('admin@example.test'));
+            }
+        }
+
+        $issue = app(IssueInvoice::class);
+        $issue->handle($chapter, $member, InvoicePurpose::Renewal, 'contoh', $member->id, "contoh-anggota-{$member->id}");
+        $issue->handle($national, $privater, InvoicePurpose::Renewal, 'contoh', $privater->id, "contoh-privater-{$privater->id}");
+        $issue->handle($regional, $chapter, InvoicePurpose::ChapterAnnualDue, 'contoh', $chapter->id, "contoh-chapter-{$chapter->id}");
     }
 
     private function organization(string $name, string $type, Organization $parent): Organization

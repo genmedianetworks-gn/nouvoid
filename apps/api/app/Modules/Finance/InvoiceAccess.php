@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Modules\Finance;
+
+use App\Models\User;
+use App\Modules\Finance\Models\Invoice;
+use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\Enums\Permission;
+
+/** Siapa pembayar dan siapa pemverifikasi sebuah tagihan, diturunkan dari objeknya. */
+class InvoiceAccess
+{
+    public function __construct(private readonly EffectivePermissions $permissions) {}
+
+    public function isPayer(User $user, Invoice $invoice): bool
+    {
+        if ($invoice->payer_member_profile_id !== null) {
+            return $invoice->payerMember->user_id === $user->id;
+        }
+
+        return $this->permissions->allows($user, Permission::PayOrgBills, $invoice->payerOrganization);
+    }
+
+    /** Hanya organisasi penerima. Pembayar bisa saja juga bendahara; lihat VerifyPayment. */
+    public function isVerifier(User $user, Invoice $invoice): bool
+    {
+        return $this->permissions->allows($user, Permission::VerifyPayments, $invoice->organization);
+    }
+
+    public function canView(User $user, Invoice $invoice): bool
+    {
+        return $this->isPayer($user, $invoice) || $this->isVerifier($user, $invoice);
+    }
+}

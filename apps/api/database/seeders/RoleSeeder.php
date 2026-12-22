@@ -66,6 +66,7 @@ class RoleSeeder extends Seeder
                 [Permission::RecognizeChapterHead, self::CHILD],
                 [Permission::ViewStatusReason, [self::OWN, self::CHILD]],
                 [Permission::PublishReports, self::OWN],
+                [Permission::PayOrgBills, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [
@@ -76,6 +77,7 @@ class RoleSeeder extends Seeder
                 [Permission::VerifyPayments, self::OWN],
                 [Permission::PublishReports, self::OWN],
                 [Permission::ViewStatusReason, self::OWN],
+                [Permission::PayOrgBills, self::OWN],
             ], ['head' => true]],
             'bendahara_chapter' => ['Bendahara chapter', 'chapter', $treasurer, []],
         ];

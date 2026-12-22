@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Aplikasi memakai UTC; sesi database harus sama agar tenggat tidak bergeser.
+            'timezone' => 'UTC',
             'connect_timeout' => (int) env('DB_CONNECT_TIMEOUT', 5),
         ],
 

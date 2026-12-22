@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Modules\Finance\Console\ExpireInvoices;
+use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Models\Payment;
+use App\Modules\Finance\Policies\InvoicePolicy;
+use App\Modules\Finance\Policies\PaymentPolicy;
 use App\Modules\Governance\Console\GrantAdmin;
 use App\Modules\Governance\Console\SetNationalTerm;
 use App\Modules\Governance\Models\BoardAssignment;
@@ -19,6 +24,7 @@ use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Policies\OrganizationPolicy;
 use App\Modules\Organization\Policies\OrgUnitPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -48,13 +54,21 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Term::class, TermPolicy::class);
         Gate::policy(Position::class, PositionPolicy::class);
         Gate::policy(BoardAssignment::class, BoardAssignmentPolicy::class);
+        Gate::policy(Invoice::class, InvoicePolicy::class);
+        Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class]);
+
+        // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
+        // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.
+        ServeCommand::$passthroughVariables = array_values(array_unique(
+            [...ServeCommand::$passthroughVariables, 'TEMP', 'TMP']
+        ));
 
         // Batas per akun menahan tebakan password; batas per IP menahan coba banyak email.
         RateLimiter::for('login', function (Request $request) {
@@ -65,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(5)->by('akun:'.Str::lower(is_string($email) ? $email : '').'|'.$request->ip()),
             ];
         });
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(10)->by('akun:'.$request->user()?->id));
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }
 }

@@ -48,8 +48,13 @@ class EffectivePermissions
             }
 
             // Organisasi yang tidak berjalan: pengurusnya hanya boleh membaca alasan status.
+            // Yang ditangguhkan masih boleh membayar tagihannya, karena itu jalan untuk aktif lagi.
             if (! $this->isRunning($assignment->organization)) {
-                $permissions = $permissions->where('permission', Permission::ViewStatusReason->value);
+                $allowed = [Permission::ViewStatusReason->value];
+                if ($assignment->organization->status === OrganizationStatus::Suspended) {
+                    $allowed[] = Permission::PayOrgBills->value;
+                }
+                $permissions = $permissions->whereIn('permission', $allowed);
             }
 
             return ['assignment' => $assignment, 'permissions' => $permissions->values()];
@@ -77,6 +82,21 @@ class EffectivePermissions
         return $this->grants($user)->contains(
             fn (array $grant) => $grant['permissions']->contains('permission', $permission->value)
         );
+    }
+
+    /**
+     * Organisasi tempat user memegang izin itu untuk organisasinya sendiri.
+     *
+     * @return list<int>
+     */
+    public function ownOrganizationIds(User $user, Permission $permission): array
+    {
+        return $this->grants($user)
+            ->filter(fn (array $grant) => $grant['permissions']->contains(
+                fn ($row) => $row->permission === $permission->value && $row->scope === 'sendiri'
+            ))
+            ->map(fn (array $grant) => $grant['assignment']->organization_id)
+            ->unique()->values()->all();
     }
 
     private function matches(User $user, Permission $permission, Organization $target, bool $includeOwn): bool

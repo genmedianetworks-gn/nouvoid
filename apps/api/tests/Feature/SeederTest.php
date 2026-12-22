@@ -10,6 +10,7 @@ use Database\Seeders\LocalDemoSeeder;
 use Database\Seeders\NationalOrganizationSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SeederTest extends TestCase
@@ -39,9 +40,10 @@ class SeederTest extends TestCase
         $this->seed(LocalDemoSeeder::class);
         $this->seed(LocalDemoSeeder::class);
 
-        $this->assertSame(3, MemberProfile::count());
+        $this->assertSame(6, MemberProfile::count());
         $this->assertSame(4, Organization::count());
-        $this->assertSame(5, BoardAssignment::count());
+        $this->assertSame(8, BoardAssignment::count());
+        $this->assertSame(3, DB::table('invoices')->count());
         $this->assertSame(7, Role::count());
     }
 }
