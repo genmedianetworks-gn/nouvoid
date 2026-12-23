@@ -69,7 +69,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('event_id')->index()->constrained()->restrictOnDelete();
             $table->foreignId('member_profile_id')->nullable()->index()->constrained()->restrictOnDelete();
-            // Data peserta umum. Nomor HP penuh tidak disimpan: hanya HMAC dan 4 angka terakhir.
+            // Data peserta umum. HMAC untuk mencegah daftar ganda; kolom phone menyusul di 900005.
             $table->string('guest_name', 150)->nullable();
             $table->char('phone_hash', 64)->nullable();
             $table->char('phone_last4', 4)->nullable();

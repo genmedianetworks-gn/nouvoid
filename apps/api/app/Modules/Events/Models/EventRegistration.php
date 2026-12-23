@@ -11,7 +11,7 @@ class EventRegistration extends Model
     protected $guarded = [];
 
     /** Tidak ikut tersimpan di audit maupun jawaban. */
-    protected $hidden = ['phone_hash', 'qr_nonce', 'request_fingerprint', 'idempotency_key', 'guest_name', 'phone_last4', 'display_name'];
+    protected $hidden = ['phone', 'phone_hash', 'qr_nonce', 'request_fingerprint', 'idempotency_key', 'guest_name', 'phone_last4', 'display_name'];
 
     protected function casts(): array
     {

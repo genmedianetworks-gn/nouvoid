@@ -18,7 +18,7 @@ class PurgeGuestData extends Command
         $limit = now()->subDays(RuleSetting::int('events.guest_retention_days'));
         $count = EventRegistration::query()->whereNull('member_profile_id')->whereNull('purged_at')
             ->whereHas('event', fn ($q) => $q->whereRaw('coalesce(closed_at, ends_at) <= ?', [$limit]))
-            ->update(['guest_name' => null, 'phone_hash' => null, 'phone_last4' => null, 'purged_at' => now(), 'updated_at' => now()]);
+            ->update(['guest_name' => null, 'phone' => null, 'phone_hash' => null, 'phone_last4' => null, 'purged_at' => now(), 'updated_at' => now()]);
 
         $this->info("{$count} pendaftaran dibersihkan.");
 

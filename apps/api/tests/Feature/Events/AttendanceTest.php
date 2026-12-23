@@ -25,7 +25,11 @@ class AttendanceTest extends EventTestCase
         $this->assertSame(2, DB::table('events')->where('id', $event)->value('seats_taken'));
         $row = DB::table('event_registrations')->where('id', $guest['id'])->first();
         $this->assertSame('0001', $row->phone_last4);
-        $this->assertStringNotContainsString('081200000001', json_encode($row));
+        // Disimpan utuh, tetapi tidak pernah keluar utuh lewat API atau audit.
+        $this->assertSame('6281200000001', $row->phone);
+        $list = $this->get_($this->head, "/events/{$event}/registrations")->assertOk()->getContent();
+        $this->assertStringNotContainsString('81200000001', $list.json_encode($guest));
+        $this->assertStringNotContainsString('81200000001', DB::table('audit_logs')->get()->toJson());
     }
 
     public function test_the_same_person_cannot_register_twice(): void
@@ -140,6 +144,7 @@ class AttendanceTest extends EventTestCase
         $row = DB::table('event_registrations')->where('id', $id)->first();
         $this->assertNull($row->guest_name);
         $this->assertNull($row->phone_hash);
+        $this->assertNull($row->phone);
         $this->assertSame('Budi S. C.', $row->display_name);
     }
 }

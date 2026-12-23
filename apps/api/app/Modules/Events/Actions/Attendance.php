@@ -34,7 +34,7 @@ class Attendance
 
         return $this->register($event, $key, ['name' => $name, 'phone' => $digits], [
             'guest_name' => $name, 'display_name' => $this->mask($name),
-            'phone_hash' => $this->phoneHash($digits), 'phone_last4' => substr($digits, -4),
+            'phone' => $digits, 'phone_hash' => $this->phoneHash($digits), 'phone_last4' => substr($digits, -4),
         ], null);
     }
 
