@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 
 // Bagian tampilan yang dipakai bersama layar pembuktian.
 export function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -61,7 +61,7 @@ export const styles = StyleSheet.create({
   button: {
     minHeight: 48,
     borderRadius: 999,
-    backgroundColor: '#2323B0',
+    backgroundColor: '#4A56C4',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
@@ -70,4 +70,15 @@ export const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   stack: { gap: 12, marginTop: 12 },
   preview: { width: '100%', height: 240 },
+  hidden: { display: 'none' },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderTopColor: '#E5E7EB',
+    borderTopWidth: 1,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 0,
+  },
+  tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  tabText: { fontSize: 12, color: '#6B7280' },
+  tabActive: { color: '#4A56C4', fontWeight: '700' },
 });

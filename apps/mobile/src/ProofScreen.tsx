@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
-  StatusBar,
   Text,
   TextInput,
   View,
@@ -29,7 +29,7 @@ import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
 import { Events } from './Events';
 import { MyPartners, PartnerDirectory } from './Partner';
-import { API_URL, fetchHealth } from './health';
+import { AccountDeletion } from './AccountDeletion';
 import { AccountForms } from './AccountForms';
 import { AccountSecurity } from './AccountSecurity';
 import { MyOrders } from './Orders';
@@ -71,6 +71,8 @@ export default function ProofScreen() {
   // undefined = token tersimpan masih dibaca.
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
+  // Di sini supaya tab tetap sama sesudah masuk atau keluar.
+  const [tab, setTab] = useState<Tab>('Beranda');
 
   useEffect(() => {
     tokenStore.get().then(setToken, () => setToken(null));
@@ -78,68 +80,131 @@ export default function ProofScreen() {
 
   const signOut = useCallback((message: string | null) => {
     setNotice(message);
+    if (message) setTab('Akun');
     setToken(null);
     tokenStore.clear().catch(() => {});
   }, []);
 
+  if (token === undefined) return <ActivityIndicator style={styles.screen} />;
+
+  const accept = (value: string) => {
+    setNotice(null);
+    setToken(value);
+  };
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.title}>Pembuktian Stage 6A</Text>
-      <ApiStatus />
-      {token !== undefined && <Events key={`events-${token ?? 'tamu'}`} token={token ?? null} />}
-      {token !== undefined && <Shop key={`shop-${token ?? 'tamu'}`} token={token ?? null} />}
-      {token !== undefined && <OrgReports key={`reports-${token ?? 'tamu'}`} token={token ?? null} />}
-      {token !== undefined && <Documents key={`documents-${token ?? 'tamu'}`} token={token ?? null} />}
-      {token && <Governance key={`governance-${token}`} token={token} />}
-      {token && <Appeals key={`appeals-${token}`} token={token} />}
-      {token && <Elections key={`elections-${token}`} token={token} />}
-      {token === undefined ? (
-        <ActivityIndicator />
-      ) : token ? (
-        <Account key={token} token={token} signOut={signOut} />
-      ) : (
-        <Card title="Status login">
-          <Text style={styles.text}>Belum masuk.</Text>
-          {notice && <Text style={styles.text}>{notice}</Text>}
-          <LoginForm
-            onToken={(value) => {
-              setNotice(null);
-              setToken(value);
-            }}
-          />
-          <AccountForms
-            onToken={(value) => {
-              setNotice(null);
-              setToken(value);
-            }}
-          />
-        </Card>
-      )}
-      <Organizations />
-    </ScrollView>
+    <Tabs key={token ?? 'tamu'} tab={tab} setTab={setTab} token={token} notice={notice} signOut={signOut} onToken={accept} />
   );
 }
 
-function ApiStatus() {
-  const health = useLoad('health', () =>
-    fetchHealth().catch(() => {
-      throw new ApiError('offline', 'Gagal terhubung ke API.');
-    }),
+const TABS = ['Beranda', 'Event', 'Komunitas', 'Belanja', 'Akun'] as const;
+type Tab = (typeof TABS)[number];
+
+/** Tab yang sudah dibuka tetap terpasang supaya isian tidak hilang saat berpindah. */
+function Tabs({
+  tab,
+  setTab,
+  token,
+  notice,
+  signOut,
+  onToken,
+}: {
+  tab: Tab;
+  setTab: (tab: Tab) => void;
+  token: string | null;
+  notice: string | null;
+  signOut: (message: string | null) => void;
+  onToken: (token: string) => void;
+}) {
+  const [visited, setVisited] = useState<Tab[]>([tab]);
+
+  function open(next: Tab) {
+    setTab(next);
+    if (!visited.includes(next)) setVisited([...visited, next]);
+  }
+
+  const signIn = (
+    <Card title="Perlu masuk">
+      <Text style={styles.text}>Masuk di tab Akun untuk memakai bagian ini.</Text>
+      <Button label="Ke tab Akun" onPress={() => open('Akun')} />
+    </Card>
   );
 
+  const content: Record<Tab, ReactNode> = {
+    Beranda: (
+      <>
+        <OrgReports token={token} />
+        <Documents token={token} />
+        {token && <Governance token={token} />}
+        {token && <Appeals token={token} />}
+        {token && <Elections token={token} />}
+        <Organizations />
+      </>
+    ),
+    Event: (
+      <>
+        <Events token={token} />
+        {token && <MyTickets token={token} />}
+      </>
+    ),
+    Komunitas: token ? (
+      <>
+        <MyForum token={token} />
+        <MyListings token={token} />
+        <PartnerDirectory token={token} />
+        <MyPartners token={token} />
+      </>
+    ) : (
+      signIn
+    ),
+    Belanja: (
+      <>
+        <Shop token={token} />
+        {token && <MyOrders token={token} />}
+      </>
+    ),
+    Akun: token ? (
+      <Account token={token} signOut={signOut} />
+    ) : (
+      <Card title="Masuk">
+        {notice && <Text style={styles.text}>{notice}</Text>}
+        <LoginForm onToken={onToken} />
+        <AccountForms onToken={onToken} />
+      </Card>
+    ),
+  };
+
   return (
-    <Card title="Status API">
-      <Loaded {...health}>
-        {(data) => (
-          <Text style={styles.text}>{data.status === 'ok' ? 'API terhubung.' : 'API bermasalah.'}</Text>
-        )}
-      </Loaded>
-      <Text style={styles.muted}>{API_URL}</Text>
-    </Card>
+    <View style={styles.screen}>
+      {TABS.filter((name) => visited.includes(name)).map((name) => (
+        <ScrollView
+          key={name}
+          style={[styles.screen, name !== tab && styles.hidden]}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title} accessibilityRole="header">
+            {name === 'Beranda' ? 'Nouvo Indonesia' : name}
+          </Text>
+          {content[name]}
+        </ScrollView>
+      ))}
+      <View style={styles.tabBar} accessibilityRole="tablist">
+        {TABS.map((name) => (
+          <Pressable
+            key={name}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: name === tab }}
+            onPress={() => open(name)}
+            style={styles.tab}
+          >
+            <Text style={[styles.tabText, name === tab && styles.tabActive]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              {name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -257,18 +322,11 @@ function Account({
         </Loaded>
         <Button label="Keluar" onPress={logout} />
       </Card>
-      <AccountSecurity token={token} signOut={signOut} />
-      <MyOrders token={token} />
-      <MyTickets token={token} />
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
       <MyMembership key={`membership-${version}`} token={token} changed={() => setVersion((n) => n + 1)} />
       <MyBills key={`dues-${version}`} token={token} path="/me/dues" title="Tagihan iuran saya" />
       <MyBills key={version} token={token} />
       <MyExpenses token={token} />
-      <MyForum token={token} />
-      <MyListings token={token} />
-      <MyPartners token={token} />
-      <PartnerDirectory token={token} />
       <MyPermissions token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>
@@ -281,6 +339,8 @@ function Account({
           }
         </Loaded>
       </Card>
+      <AccountSecurity token={token} signOut={signOut} />
+      <AccountDeletion token={token} />
     </>
   );
 }
