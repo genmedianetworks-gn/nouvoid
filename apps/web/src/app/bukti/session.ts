@@ -1,24 +1,32 @@
 import { useSyncExternalStore } from "react";
 
-// Hanya untuk halaman pembuktian. Web produksi harus memakai cookie HttpOnly.
-const KEY = "nouvoid.bukti.token";
+// Token asli ada di cookie HttpOnly milik /api/proxy. Di sini hanya penanda "sudah masuk".
+const KEY = "nouvoid.sesi";
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  // Tab lain masuk atau keluar: cookie dipakai bersama, jadi penandanya ikut.
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
 }
 
 export function setToken(token: string | null) {
-  if (token) sessionStorage.setItem(KEY, token);
-  else sessionStorage.removeItem(KEY);
+  if (token) localStorage.setItem(KEY, token);
+  else {
+    localStorage.removeItem(KEY);
+    void fetch("/api/proxy/session", { method: "DELETE" }).catch(() => {});
+  }
   listeners.forEach((listener) => listener());
 }
 
 export function useToken() {
   return useSyncExternalStore(
     subscribe,
-    () => sessionStorage.getItem(KEY),
+    () => localStorage.getItem(KEY),
     () => null,
   );
 }

@@ -54,7 +54,8 @@ export class ApiError extends Error {
   }
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Lewat perantara di server web, yang menyimpan token di cookie HttpOnly.
+const BASE = "/api/proxy";
 
 export async function api<T>(
   path: string,
@@ -64,12 +65,12 @@ export async function api<T>(
   const isForm = options.body instanceof FormData;
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/v1${path}`, {
+    response = await fetch(`${BASE}${path}`, {
       method: options.method ?? "GET",
       headers: {
         Accept: "application/json",
         ...(options.body && !isForm ? { "Content-Type": "application/json" } : {}),
-        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+        ...(options.token ? { "X-Sesi": "1" } : {}),
         ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
       },
       body: isForm ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
