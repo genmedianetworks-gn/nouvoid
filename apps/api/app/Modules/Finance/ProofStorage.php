@@ -52,9 +52,9 @@ class ProofStorage
         return config('filesystems.proofs_disk');
     }
 
-    public function put(array $prepared): string
+    public function put(array $prepared, string $folder = 'payment-proofs'): string
     {
-        $path = 'payment-proofs/'.now()->format('Y/m').'/'.Str::uuid().'.'.$prepared['extension'];
+        $path = $folder.'/'.now()->format('Y/m').'/'.Str::uuid().'.'.$prepared['extension'];
         if (! Storage::disk($this->disk())->put($path, $prepared['contents'])) {
             throw new RuntimeException('Bukti gagal disimpan.');
         }

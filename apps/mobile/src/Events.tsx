@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+
+import { api, ApiError, type Page } from './api';
+import { CheckIn } from './CheckIn';
+import {
+  EVENT_STATUS,
+  guestCall,
+  guestStore,
+  wib,
+  type EventDetail,
+  type EventSummary,
+  type MyRegistration,
+} from './event-api';
+import { Failed, useSend } from './Forum';
+import { Attendance } from './MyAttendance';
+import { newKey } from './registration-types';
+import { Button, Card, styles } from './ui';
+
+/** Muat ulang dari server; data lama tetap tampil selagi memuat. */
+export function useFetch<T>(load: () => Promise<T>, key: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(() => {
+    setError(null);
+    load().then(setData, (e: ApiError) => setError(e.message));
+    // `load` dibuat ulang setiap render; `key` sudah mewakili isinya.
+  }, [key]);
+
+  useEffect(reload, [reload]);
+
+  return { data, error, reload };
+}
+
+/** Daftar dan detail event. Bisa dipakai tanpa login. */
+export function Events({ token }: { token: string | null }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [past, setPast] = useState(false);
+  const when = past ? 'lampau' : 'akan_datang';
+  const list = useFetch(() => api<Page<EventSummary>>(`/events?when=${when}`), when);
+
+  if (selected !== null) {
+    return <Detail key={selected} id={selected} token={token} back={() => setSelected(null)} />;
+  }
+
+  return (
+    <Card title="Event">
+      <Button label={past ? 'Lihat yang akan datang' : 'Lihat yang sudah lewat'} onPress={() => setPast(!past)} />
+      {list.error ? (
+        <Failed message={list.error} retry={list.reload} />
+      ) : !list.data ? (
+        <ActivityIndicator />
+      ) : list.data.data.length === 0 ? (
+        <Text style={styles.text}>Belum ada event.</Text>
+      ) : (
+        list.data.data.map((event) => (
+          <Pressable key={event.id} accessibilityRole="button" onPress={() => setSelected(event.id)} style={{ minHeight: 48 }}>
+            <Text style={styles.subheading}>{event.title}</Text>
+            <Text style={styles.muted}>
+              {event.organization.name} · {wib(event.starts_at)}
+            </Text>
+            <Text style={styles.muted}>{EVENT_STATUS[event.status]} · gratis</Text>
+          </Pressable>
+        ))
+      )}
+      <Button label="Muat ulang" onPress={list.reload} />
+    </Card>
+  );
+}
+
+function Detail({ id, token, back }: { id: number; token: string | null; back: () => void }) {
+  const event = useFetch(() => api<{ data: EventDetail }>(`/events/${id}`, { token: token ?? undefined }), `${id}`);
+  const data = event.data?.data;
+
+  return (
+    <Card title="Detail event">
+      <Button label="Kembali ke daftar" onPress={back} />
+      {event.error && <Failed message={event.error} retry={event.reload} />}
+      {!data ? (
+        !event.error && <ActivityIndicator />
+      ) : (
+        <>
+          <Text style={styles.subheading}>{data.title}</Text>
+          <Text style={styles.text}>
+            {data.organization.name} · {EVENT_STATUS[data.status]}
+          </Text>
+          <Text style={styles.text}>
+            {wib(data.starts_at)} di {data.location}
+          </Text>
+          <Text style={styles.text}>
+            Gratis · {data.seats_taken} terdaftar{data.quota !== null ? ` dari ${data.quota}` : ''}
+          </Text>
+          {data.description && <Text style={styles.muted}>{data.description}</Text>}
+          {token ? (
+            <Member token={token} event={data} changed={event.reload} />
+          ) : (
+            <Guest event={data} changed={event.reload} />
+          )}
+          {token && data.can_attend && <CheckIn token={token} event={data} />}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function Member({ token, event, changed }: { token: string; event: EventDetail; changed: () => void }) {
+  const mine = useFetch(
+    () => api<{ data: MyRegistration[] }>('/me/event-registrations', { token }),
+    `${event.id}-${event.my_registration_id}`,
+  );
+  const [key] = useState(newKey);
+  const [consent, setConsent] = useState(false);
+  const { busy, error, run } = useSend();
+  const current = mine.data?.data.find((r) => r.id === event.my_registration_id);
+  const after = () => {
+    mine.reload();
+    changed();
+  };
+
+  return (
+    <View style={styles.stack}>
+      <Text style={styles.subheading}>Daftar hadir saya</Text>
+      {current ? (
+        <>
+          <Attendance registration={current} />
+          {current.can_cancel && (
+            <Button
+              label="Batal hadir"
+              disabled={busy}
+              onPress={async () => {
+                if (await run(() => api(`/event-registrations/${current.id}/cancel`, { method: 'POST', token }))) after();
+              }}
+            />
+          )}
+        </>
+      ) : event.can_register ? (
+        <>
+          <Consent checked={consent} toggle={() => setConsent(!consent)} label="Saya setuju data saya dicatat untuk daftar hadir" />
+          <Button
+            label="Saya akan hadir"
+            disabled={busy || !consent}
+            onPress={async () => {
+              const done = await run(() =>
+                api(`/events/${event.id}/registrations`, { method: 'POST', token, body: { consent }, idempotencyKey: key }),
+              );
+              if (done) after();
+            }}
+          />
+        </>
+      ) : (
+        <Text style={styles.muted}>Pendaftaran tidak tersedia untuk akun ini.</Text>
+      )}
+      {(error ?? mine.error) && <Failed message={(error ?? mine.error)!} />}
+    </View>
+  );
+}
+
+function Guest({ event, changed }: { event: EventDetail; changed: () => void }) {
+  const [mine, setMine] = useState<MyRegistration | null | undefined>(undefined);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [key, setKey] = useState(newKey);
+  const { busy, error, run } = useSend();
+
+  const load = useCallback(async () => {
+    const saved = (await guestStore.all())[event.id];
+    setMine(saved ? await guestCall(saved, 'GET') : null);
+  }, [event.id]);
+
+  useEffect(() => {
+    load().catch(() => setMine(null));
+  }, [load]);
+
+  async function register() {
+    const done = await run(async () => {
+      const { data } = await api<{ data: MyRegistration }>(`/public/events/${event.id}/registrations`, {
+        method: 'POST',
+        body: { name, phone, consent },
+        idempotencyKey: key,
+      });
+      await guestStore.set(event.id, { id: data.id, token: data.token! });
+      setMine(data);
+    });
+    if (done) changed();
+  }
+
+  async function forget(cancel: boolean) {
+    const done = await run(async () => {
+      const saved = (await guestStore.all())[event.id];
+      if (cancel && saved) await guestCall(saved, 'DELETE');
+      await guestStore.set(event.id, null);
+      setMine(null);
+      setKey(newKey());
+    });
+    if (done) changed();
+  }
+
+  if (mine === undefined) return <ActivityIndicator />;
+
+  return (
+    <View style={styles.stack}>
+      <Text style={styles.subheading}>Daftar hadir tanpa akun</Text>
+      {mine ? (
+        <>
+          <Attendance registration={mine} />
+          {mine.can_cancel && <Button label="Batal hadir" disabled={busy} onPress={() => forget(true)} />}
+          {mine.status === 'batal' && <Button label="Daftar lagi" disabled={busy} onPress={() => forget(false)} />}
+        </>
+      ) : event.registration_open ? (
+        <>
+          <TextInput accessibilityLabel="Nama" placeholder="Nama" style={styles.input} value={name} onChangeText={(v) => { setName(v); setKey(newKey()); }} />
+          <TextInput accessibilityLabel="Nomor HP" placeholder="Nomor HP" keyboardType="phone-pad" style={styles.input} value={phone} onChangeText={(v) => { setPhone(v); setKey(newKey()); }} />
+          <Consent checked={consent} toggle={() => setConsent(!consent)} label="Saya setuju nama dan nomor HP disimpan sampai 90 hari setelah event" />
+          <Button label="Saya akan hadir" disabled={busy || !consent || !name || !phone} onPress={register} />
+        </>
+      ) : (
+        <Text style={styles.muted}>Pendaftaran belum dibuka, sudah ditutup, atau penuh.</Text>
+      )}
+      {error && <Failed message={error} />}
+    </View>
+  );
+}
+
+function Consent({ checked, toggle, label }: { checked: boolean; toggle: () => void; label: string }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={toggle} style={{ minHeight: 48, justifyContent: 'center' }}>
+      <Text style={styles.text}>
+        {checked ? '☑' : '☐'} {label}
+      </Text>
+    </Pressable>
+  );
+}

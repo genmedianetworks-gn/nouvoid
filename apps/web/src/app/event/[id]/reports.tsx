@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { EVENT_STATUS, wib, type EventDetail, type Report, type ReportHead } from "@/lib/events";
+import { rupiah } from "@/lib/finance";
+import { Card, Loaded } from "../../bukti/proof";
+import { useLoad } from "../../bukti/use-load";
+import styles from "../../bukti/proof.module.css";
+import { Action, EventPage, Form } from "../parts";
+
+export function Reports({ id }: { id: string }) {
+  return (
+    <EventPage id={id} title="Laporan event" login={false}>
+      {(event, token, changed, version) => <Inner event={event} token={token} changed={changed} version={version} />}
+    </EventPage>
+  );
+}
+
+function Inner({ event, token, changed, version }: { event: EventDetail; token: string; changed: () => void; version: number }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const versions = useLoad(`versions-${event.id}-${version}`, () => api<{ data: ReportHead[] }>(`/events/${event.id}/reports`, { token }));
+
+  return (
+    <>
+      {event.can_compose_report && (
+        <Card title="Susun laporan">
+          <Form
+            button="Susun draf"
+            fields={[{ name: "revision_reason", label: "Alasan revisi (wajib bila sudah pernah terbit)", required: false }]}
+            send={async (body) => {
+              const result = await api<{ data: Report }>(`/events/${event.id}/reports`, { method: "POST", token, body });
+              setSelected(result.data.id);
+            }}
+            done={changed}
+          />
+        </Card>
+      )}
+      <Card title="Versi laporan">
+        <Loaded {...versions}>
+          {({ data }) => {
+            const current = selected ?? data[0]?.id;
+            if (!current) return <p>Belum ada laporan.</p>;
+            return (
+              <>
+                <ul className={styles.list}>
+                  {data.map((row) => (
+                    <li key={row.id}>
+                      <button type="button" className={row.id === current ? undefined : styles.secondary} onClick={() => setSelected(row.id)}>
+                        Versi {row.version} · {row.status === "draf" ? "draf" : "terbit"}
+                        {row.superseded && " (sudah direvisi)"}
+                      </button>
+                      {row.revision_reason && <span className={styles.muted}>Alasan revisi: {row.revision_reason}</span>}
+                    </li>
+                  ))}
+                </ul>
+                <Content key={`${current}-${version}`} id={current} token={token} changed={changed} />
+              </>
+            );
+          }}
+        </Loaded>
+      </Card>
+    </>
+  );
+}
+
+function Content({ id, token, changed }: { id: number; token: string; changed: () => void }) {
+  const report = useLoad(`report-${id}`, () => api<{ data: Report }>(`/event-reports/${id}`, { token }));
+
+  return (
+    <Loaded {...report}>
+      {({ data }) => {
+        const { content } = data;
+        return (
+          <>
+            <p>
+              <strong>{content.event.title}</strong>
+              <span className={styles.muted}>
+                {content.event.organization.name} · {EVENT_STATUS[content.event.status]}
+                {data.published_at && ` · terbit ${wib(data.published_at)}`}
+              </span>
+            </p>
+            {data.changed_since_publish && <p role="status">Buku kas berubah setelah laporan ini terbit.</p>}
+            <dl className={styles.facts}>
+              <dt>Subsidi internal</dt>
+              <dd>{rupiah(content.summary.subsidy)}</dd>
+              <dt>Donasi dan pemasukan lain</dt>
+              <dd>{rupiah(content.summary.income)}</dd>
+              <dt>Pengeluaran</dt>
+              <dd>{rupiah(content.summary.expense)}</dd>
+              <dt>Saldo</dt>
+              <dd>{rupiah(content.summary.balance)}</dd>
+              <dt>Hadir</dt>
+              <dd>
+                {content.attendance.attended} dari {content.attendance.registered} terdaftar
+              </dd>
+            </dl>
+            <h3>Rencana dan realisasi</h3>
+            <ul className={styles.list}>
+              {content.budget.map((row) => (
+                <li key={row.category}>
+                  {row.category}: {rupiah(row.planned)} / {rupiah(row.actual)}
+                </li>
+              ))}
+            </ul>
+            <h3>Pemasukan</h3>
+            <ul className={styles.list}>
+              {content.incomes.map((row, i) => (
+                <li key={i}>
+                  {row.date} · {rupiah(row.net_amount)} · {row.donor_name ?? "Tanpa nama"}
+                  {!row.has_receipt && <span className={styles.muted}>Tanpa bukti</span>}
+                </li>
+              ))}
+            </ul>
+            <h3>Pengeluaran</h3>
+            <ul className={styles.list}>
+              {content.expenses.map((row, i) => (
+                <li key={i}>
+                  {row.date} · {row.category} · {rupiah(row.net_amount)} · {row.recipient_name}
+                  {!row.has_receipt && <span className={styles.muted}>Tanpa bukti</span>}
+                </li>
+              ))}
+            </ul>
+            {content.attendees && (
+              <>
+                <h3>Peserta hadir</h3>
+                <p>{content.attendees.join(", ") || "-"}</p>
+              </>
+            )}
+            {data.can_publish && (
+              <Action label="Terbitkan laporan" act={() => api(`/reports/event/${id}/publish`, { method: "POST", token })} done={changed} />
+            )}
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}

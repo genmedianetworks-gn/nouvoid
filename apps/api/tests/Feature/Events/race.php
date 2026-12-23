@@ -1,0 +1,44 @@
+<?php
+
+// Dipakai ConcurrencyTest: satu aksi dalam proses PHP tersendiri. Hanya untuk database uji.
+
+use App\Models\User;
+use App\Modules\Events\Actions\Attendance;
+use App\Modules\Events\Actions\EventLifecycle;
+use App\Modules\Events\Actions\Reports;
+use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\OrgReport;
+use App\Support\DomainError;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Carbon;
+
+require __DIR__.'/../../../vendor/autoload.php';
+
+$app = require __DIR__.'/../../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (! $app->environment('testing') || ! str_ends_with(config('database.connections.pgsql.database'), '_test')) {
+    exit('bukan database uji');
+}
+Carbon::setTestNow('2026-12-22 10:00:00 Asia/Jakarta');
+config(['cache.default' => 'array']);
+
+[, $action, $userId, $subjectId] = $argv;
+$user = User::query()->findOrFail($userId);
+
+try {
+    if ($action === 'rsvp') {
+        app(Attendance::class)->registerGuest(Event::query()->findOrFail($subjectId), 'Peserta', $argv[4], 'r-'.getmypid());
+    } elseif ($action === 'checkin') {
+        [, $already] = app(Attendance::class)->checkIn($user, Event::query()->findOrFail($subjectId), null, (int) $argv[4]);
+        echo $already ? 'already' : 'ok';
+        exit;
+    } elseif ($action === 'cancel') {
+        app(EventLifecycle::class)->move($user, Event::query()->findOrFail($subjectId), 'dibatalkan', 'Uji.');
+    } else {
+        app(Reports::class)->publish($user, OrgReport::query()->findOrFail($subjectId));
+    }
+    echo 'ok';
+} catch (DomainError $e) {
+    echo $e->errorCode;
+}

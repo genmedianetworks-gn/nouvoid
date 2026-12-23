@@ -58,8 +58,8 @@ class Ledger
             ->whereIn('e.financial_account_id', (clone $accounts)->select('id'))
             ->selectRaw("
                 coalesce(sum(case when e.direction = 'masuk' then e.amount else -e.amount end), 0) as movement,
-                coalesce(sum(case when e.kind = 'pembayaran' then e.amount
-                    when origin.kind = 'pembayaran' then -e.amount else 0 end), 0) as income,
+                coalesce(sum(case when e.kind in ('pembayaran', 'pemasukan') then e.amount
+                    when origin.kind in ('pembayaran', 'pemasukan') then -e.amount else 0 end), 0) as income,
                 coalesce(sum(case when e.kind = 'pengeluaran' then e.amount
                     when origin.kind = 'pengeluaran' then -e.amount else 0 end), 0) as expense")
             ->toBase()->first();

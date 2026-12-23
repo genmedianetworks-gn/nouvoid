@@ -17,3 +17,4 @@ Schedule::command('partners:evaluate')->hourly()->withoutOverlapping();
 Schedule::command('partners:response-metrics')->dailyAt('00:40')->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('partners:evaluate-ratings')->dailyAt('01:40')->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('media:prune')->dailyAt('01:00')->timezone('Asia/Jakarta')->withoutOverlapping();
+Schedule::command('events:purge-guest-data')->dailyAt('01:20')->timezone('Asia/Jakarta')->withoutOverlapping();

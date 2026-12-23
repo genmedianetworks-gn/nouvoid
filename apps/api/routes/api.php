@@ -7,6 +7,14 @@ use App\Modules\Community\Http\ListingController;
 use App\Modules\Community\Http\PublicForumController;
 use App\Modules\Community\Http\ThreadController;
 use App\Modules\Content\Http\MediaController;
+use App\Modules\Events\Http\AttendanceController;
+use App\Modules\Events\Http\EventCashController;
+use App\Modules\Events\Http\EventController;
+use App\Modules\Events\Http\EventReportController;
+use App\Modules\Events\Models\EventBudgetLine;
+use App\Modules\Events\Models\EventCommittee;
+use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Events\Models\OrgReport;
 use App\Modules\Finance\Dues\Http\DuesController;
 use App\Modules\Finance\Dues\Http\MyDuesController;
 use App\Modules\Finance\Dues\RequireUnlockedMember;
@@ -14,7 +22,10 @@ use App\Modules\Finance\Http\CashController;
 use App\Modules\Finance\Http\ExpenseController;
 use App\Modules\Finance\Http\InvoiceController;
 use App\Modules\Finance\Http\PaymentController;
+use App\Modules\Finance\Http\ReceiptController;
 use App\Modules\Finance\Http\ReversalController;
+use App\Modules\Finance\Models\CashIncome;
+use App\Modules\Finance\Models\CashReceipt;
 use App\Modules\Governance\Http\BoardController;
 use App\Modules\Governance\Http\MyPermissionsController;
 use App\Modules\Governance\Http\PositionController;
@@ -40,6 +51,13 @@ use App\Modules\Partners\Http\MemberController;
 use App\Modules\Partners\Http\OwnerController;
 use App\Modules\Partners\Http\StaffController;
 use Illuminate\Support\Facades\Route;
+
+Route::model('committee', EventCommittee::class);
+Route::model('budgetLine', EventBudgetLine::class);
+Route::model('registration', EventRegistration::class);
+Route::model('orgReport', OrgReport::class);
+Route::model('receipt', CashReceipt::class);
+Route::model('income', CashIncome::class);
 
 Route::get('/health', HealthController::class)->middleware('throttle:60,1');
 
@@ -262,4 +280,55 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/guarantee-claims/{claim}/record-refund', [StaffController::class, 'recordRefund']);
     Route::post('/rating-downgrades/{downgrade}/decide', [StaffController::class, 'decideDowngrade']);
     Route::put('/forum-categories/{forumCategory}/partner-relevance', [StaffController::class, 'relevance']);
+});
+
+// Event: bagian publik. Daftar hadir gratis tidak butuh akun.
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/events', [EventController::class, 'index']);
+    Route::get('/events/{event}', [EventController::class, 'show']);
+    Route::get('/events/{event}/reports', [EventReportController::class, 'versions']);
+    Route::get('/event-reports', [EventReportController::class, 'index']);
+    Route::get('/event-reports/{orgReport}', [EventReportController::class, 'show']);
+    Route::get('/public/event-registrations/{registration}', [AttendanceController::class, 'showGuest']);
+});
+Route::middleware('throttle:rsvp')->group(function () {
+    Route::post('/public/events/{event}/registrations', [AttendanceController::class, 'registerGuest']);
+    Route::delete('/public/event-registrations/{registration}', [AttendanceController::class, 'cancelGuest']);
+});
+
+// Event: penyelenggara, panitia, dan anggota. Peran diturunkan server.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me/managed-events', [EventController::class, 'managed']);
+    Route::get('/me/event-registrations', [AttendanceController::class, 'mine']);
+    Route::post('/organizations/{organization}/events', [EventController::class, 'store']);
+    Route::patch('/events/{event}', [EventController::class, 'update']);
+    Route::post('/events/{event}/open', [EventController::class, 'open']);
+    Route::post('/events/{event}/start', [EventController::class, 'start']);
+    Route::post('/events/{event}/finish', [EventController::class, 'finish']);
+    Route::post('/events/{event}/cancel', [EventController::class, 'cancel']);
+    Route::get('/events/{event}/committee', [EventController::class, 'committee']);
+    Route::post('/events/{event}/committee', [EventController::class, 'addCommittee']);
+    Route::delete('/events/{event}/committee/{committee}', [EventController::class, 'removeCommittee']);
+    Route::get('/events/{event}/budget-lines', [EventController::class, 'budget']);
+    Route::post('/events/{event}/budget-lines', [EventController::class, 'addBudget']);
+    Route::patch('/budget-lines/{budgetLine}', [EventController::class, 'updateBudget']);
+    Route::delete('/budget-lines/{budgetLine}', [EventController::class, 'removeBudget']);
+
+    Route::post('/events/{event}/registrations', [AttendanceController::class, 'register'])->middleware('throttle:registrations');
+    Route::get('/events/{event}/registrations', [AttendanceController::class, 'index']);
+    Route::post('/event-registrations/{registration}/cancel', [AttendanceController::class, 'cancel']);
+    Route::post('/events/{event}/check-ins', [AttendanceController::class, 'checkIn']);
+
+    Route::post('/events/{event}/cash', [EventCashController::class, 'open']);
+    Route::get('/events/{event}/cash', [EventCashController::class, 'show']);
+    Route::get('/events/{event}/incomes', [EventCashController::class, 'incomes']);
+    Route::post('/events/{event}/incomes', [EventCashController::class, 'recordIncome']);
+    Route::get('/events/{event}/expenses', [EventCashController::class, 'expenses']);
+    Route::post('/events/{event}/expenses', [EventCashController::class, 'submitExpense']);
+    Route::post('/expenses/{expense}/receipts', [ReceiptController::class, 'expense'])->middleware('throttle:uploads');
+    Route::post('/cash-incomes/{income}/receipts', [ReceiptController::class, 'income'])->middleware('throttle:uploads');
+    Route::get('/cash-receipts/{receipt}/url', [ReceiptController::class, 'url']);
+
+    Route::post('/events/{event}/reports', [EventReportController::class, 'draft']);
+    Route::post('/reports/event/{orgReport}/publish', [EventReportController::class, 'publish']);
 });

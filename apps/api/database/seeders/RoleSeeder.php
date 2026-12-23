@@ -58,6 +58,7 @@ class RoleSeeder extends Seeder
                 [Permission::PublishReports, self::OWN],
                 [Permission::ModerateChapterRegistrations, self::OWN],
                 [Permission::ManageDues, self::OWN],
+                [Permission::ManageEvents, self::OWN],
                 [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
                 $moderateAll, $categories,
             ], ['head' => true]],
@@ -78,6 +79,7 @@ class RoleSeeder extends Seeder
                 [Permission::PayOrgBills, self::OWN],
                 [Permission::ScreenChapterRegistrations, self::OWN],
                 [Permission::PartnerLocalInput, self::OWN],
+                [Permission::ManageEvents, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [
@@ -89,6 +91,7 @@ class RoleSeeder extends Seeder
                 [Permission::PublishReports, self::OWN],
                 [Permission::ViewStatusReason, self::OWN],
                 [Permission::PayOrgBills, self::OWN],
+                [Permission::ManageEvents, self::OWN],
                 $decide,
                 [Permission::ViewMembers, self::OWN],
                 $moderate, $categories,

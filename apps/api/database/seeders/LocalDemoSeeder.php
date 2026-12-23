@@ -5,7 +5,13 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Community\Actions\ListingActions;
 use App\Modules\Community\Models\ForumCategory;
+use App\Modules\Events\Actions\Attendance;
+use App\Modules\Events\Actions\Committee;
+use App\Modules\Events\Actions\EventLifecycle;
+use App\Modules\Events\Models\Event;
 use App\Modules\Finance\Actions\IssueInvoice;
+use App\Modules\Finance\Actions\RecordIncome;
+use App\Modules\Finance\Actions\SubmitExpense;
 use App\Modules\Finance\Actions\SubmitPayment;
 use App\Modules\Finance\Actions\VerifyPayment;
 use App\Modules\Finance\Dues\Actions\GenerateDues;
@@ -70,6 +76,7 @@ class LocalDemoSeeder extends Seeder
             $this->finance($regional, $chapter, $member, $privater);
             $this->forum($chapter);
             $this->partners($regional, $chapter);
+            $this->events($chapter, $member);
         });
     }
 
@@ -284,6 +291,47 @@ class LocalDemoSeeder extends Seeder
         }
 
         return $partner;
+    }
+
+    /** Dua event gratis contoh: satu terbuka dan satu sedang berjalan dengan kas, anggaran, dan peserta. */
+    private function events(Organization $chapter, MemberProfile $member): void
+    {
+        if (Event::query()->exists()) {
+            return;
+        }
+
+        $head = User::findByEmail('anggota@example.test');
+        $treasurer = User::findByEmail('bendahara@example.test');
+        $lifecycle = app(EventLifecycle::class);
+        $create = fn (string $type, string $title, Carbon $start) => $lifecycle->create($head, $chapter, [
+            'type' => $type, 'title' => $title, 'location' => 'Lapangan Contoh', 'quota' => 50,
+            'starts_at' => $start, 'ends_at' => $start->copy()->addHours(3),
+        ]);
+
+        $open = $create('touring', 'Touring Contoh', now()->addDays(20));
+        $lifecycle->move($head, $open, 'dibuka');
+
+        $running = $create('kopdar', 'Kopdar Contoh', now()->subHour());
+        $lifecycle->move($head, $running, 'dibuka');
+        app(Committee::class)->add($head, $running, 'DEMO-0004', 'bendahara', null);
+        $running->budgetLines()->create(['category' => 'konsumsi', 'planned_amount' => 500_000]);
+        $general = FinancialAccount::query()->where('organization_id', $chapter->id)->where('type', 'umum')->sole();
+        $cash = FinancialAccount::query()->create([
+            'organization_id' => $chapter->id, 'organization_type' => 'chapter', 'event_id' => $running->id,
+            'type' => 'event', 'name' => 'Kas event: Kopdar Contoh', 'bank_name' => $general->bank_name,
+            'account_number' => $general->account_number, 'account_holder' => $general->account_holder,
+        ]);
+        app(RecordIncome::class)->handle($treasurer, $cash, [
+            'category' => 'donasi', 'amount' => 1_000_000, 'received_on' => now('Asia/Jakarta')->toDateString(),
+            'donor_name' => 'Donatur Contoh', 'description' => 'Donasi contoh.',
+        ], "contoh-donasi-{$running->id}");
+        app(SubmitExpense::class)->handle($treasurer, $chapter, [
+            'account_id' => $cash->id, 'purpose' => 'event', 'category' => 'konsumsi', 'amount' => 300_000,
+            'recipient_name' => 'Penyedia Contoh', 'description' => 'Konsumsi contoh.', 'is_beneficiary' => false,
+        ], "contoh-belanja-{$running->id}");
+        app(Attendance::class)->registerGuest($running, 'Peserta Contoh', '081200000001', "contoh-hadir-{$running->id}");
+        app(Attendance::class)->registerMember($head, $member, $running, "contoh-hadir-anggota-{$running->id}");
+        $lifecycle->move($head, $running, 'berjalan');
     }
 
     /** Gambar polos sebagai pengganti berkas; tidak pernah berkas asli. */

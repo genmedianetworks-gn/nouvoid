@@ -23,11 +23,12 @@
     },
     "plugins": [
       "expo-secure-store",
+      ["expo-camera", { "cameraPermission": "Aplikasi memakai kamera untuk membaca QR kehadiran saat check-in event.", "microphonePermission": false, "recordAudioAndroid": false }],
       [
         "expo-image-picker",
         {
           "photosPermission": "Aplikasi membuka galeri agar Anda bisa memilih foto bukti transfer atau foto untuk listing.",
-          "cameraPermission": false,
+          "cameraPermission": "Aplikasi memakai kamera untuk membaca QR kehadiran saat check-in event.",
           "microphonePermission": false
         }
       ]

@@ -66,7 +66,7 @@ class CashController extends Controller
 
         return response()->json([
             'data' => collect($page->items())->map(fn (LedgerEntry $entry) => $resource->entry($entry,
-                $records && in_array($entry->kind, ['pengeluaran', 'transfer'], true) && ! $taken->contains($entry->id))),
+                $records && in_array($entry->kind, ['pengeluaran', 'transfer', 'pemasukan'], true) && ! $taken->contains($entry->id))),
             'summary' => $this->ledger->summary([$organization->id], $account->id) + ['opening_balance' => $account->opening_balance],
             'meta' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
         ]);

@@ -23,6 +23,7 @@ import { MyExpenses } from './Expenses';
 import { MyForum } from './Forum';
 import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
+import { Events } from './Events';
 import { MyPartners, PartnerDirectory } from './Partner';
 import { API_URL, fetchHealth } from './health';
 import { MyRegistration } from './Registration';
@@ -77,9 +78,9 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 4B</Text>
+      <Text style={styles.title}>Pembuktian Stage 5A</Text>
       <ApiStatus />
-      {token === undefined ? (
+      {token !== undefined && <Events key={`events-${token ?? 'tamu'}`} token={token ?? null} />}      {token === undefined ? (
         <ActivityIndicator />
       ) : token ? (
         <Account key={token} token={token} signOut={signOut} />

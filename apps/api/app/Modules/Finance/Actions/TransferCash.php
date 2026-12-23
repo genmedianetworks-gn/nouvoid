@@ -36,6 +36,9 @@ class TransferCash
             if ($from === $to || $accounts !== 2) {
                 throw new DomainError('invalid_account', 'Pilih dua kas aktif yang berbeda milik organisasi ini.');
             }
+            if (FinancialAccount::query()->whereKey($from)->whereNotNull('event_id')->exists()) {
+                throw new DomainError('event_cash_locked', 'Dana kas event hanya untuk pengeluaran event itu.', 409);
+            }
             $this->ledger->lock($from, $to);
 
             $transfer = Transfer::query()->create([

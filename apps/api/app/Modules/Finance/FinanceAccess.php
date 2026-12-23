@@ -3,6 +3,8 @@
 namespace App\Modules\Finance;
 
 use App\Models\User;
+use App\Modules\Events\CommitteeRoles;
+use App\Modules\Finance\Models\Expense;
 use App\Modules\Finance\Models\Votable;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Enums\Permission;
@@ -17,7 +19,24 @@ use Illuminate\Support\Collection;
  */
 class FinanceAccess
 {
-    public function __construct(private readonly EffectivePermissions $permissions) {}
+    public function __construct(
+        private readonly EffectivePermissions $permissions,
+        private readonly CommitteeRoles $committee,
+    ) {}
+
+    /** Peran panitia pada event pemilik kas pengeluaran itu; null bila bukan pengeluaran event. */
+    private function committeeRole(User $user, Votable $request): ?string
+    {
+        $eventId = $request instanceof Expense ? $request->account->event_id : null;
+
+        return $eventId === null ? null : $this->committee->of($user, $eventId, $request->organization);
+    }
+
+    /** Bendahara organisasi, atau bendahara panitia untuk pengeluaran event-nya. */
+    public function canPay(User $user, Expense $expense): bool
+    {
+        return $this->canRecordCash($user, $expense->organization) || $this->committeeRole($user, $expense) === 'bendahara';
+    }
 
     /** Penugasan berlaku milik user di organisasi itu. */
     private function grants(User $user, Organization $organization): Collection
@@ -66,7 +85,9 @@ class FinanceAccess
     {
         $organization = $request->organization;
 
-        return $this->canViewBook($user, $organization) || ($this->isOfficer($user, $organization)
+        return $this->canViewBook($user, $organization)
+            || in_array($this->committeeRole($user, $request), ['ketua_panitia', 'bendahara'], true)
+            || ($this->isOfficer($user, $organization)
             && ($request->submitter_user_id === $user->id || $request->approvals()->where('user_id', $user->id)->exists()));
     }
 }

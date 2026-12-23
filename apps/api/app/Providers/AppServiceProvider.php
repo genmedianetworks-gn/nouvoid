@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Modules\Community\Console\ExpireListings;
 use App\Modules\Content\Console\PruneMedia;
+use App\Modules\Events\Console\PurgeGuestData;
 use App\Modules\Finance\Console\ExpireInvoices;
 use App\Modules\Finance\Console\ResolveVoting;
 use App\Modules\Finance\Dues\Console\EvaluateArrearsCommand;
@@ -66,11 +67,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class]);
 
         // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
         // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.
@@ -90,6 +91,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(10)->by('akun:'.$request->user()?->id));
         RateLimiter::for('registrations', fn (Request $request) => Limit::perMinute(10)->by('registrasi:'.$request->user()?->id));
         RateLimiter::for('community', fn (Request $request) => Limit::perMinute(20)->by('komunitas:'.$request->user()?->id));
+        // Daftar hadir tanpa akun: batas per IP.
+        RateLimiter::for('rsvp', fn (Request $request) => Limit::perMinute(5)->by('rsvp:'.$request->ip()));
         RateLimiter::for('media', fn (Request $request) => Limit::perMinute(30)->by('media:'.$request->user()?->id));
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }

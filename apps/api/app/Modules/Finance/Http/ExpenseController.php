@@ -75,7 +75,7 @@ class ExpenseController extends RequestController
     public function pay(Request $request, Expense $expense, PayExpense $pay): JsonResponse
     {
         $this->visible($expense, $request);
-        abort_unless($this->access->canRecordCash($request->user(), $expense->organization), 403);
+        abort_unless($this->access->canPay($request->user(), $expense), 403);
         $data = $request->validate($this->paymentRules());
 
         return $this->respond($pay->handle($request->user(), $expense, $data['paid_on'] ?? null, $data['bank_reference'] ?? null), $request);

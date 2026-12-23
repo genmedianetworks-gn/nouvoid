@@ -36,8 +36,6 @@ class CashResource
 
     public function expense(Expense $expense, User $user): array
     {
-        $organization = $expense->organization;
-
         return $this->request($expense, $user) + [
             'account' => ['id' => $expense->account->id, 'name' => $expense->account->name],
             'purpose' => $expense->purpose,
@@ -46,7 +44,7 @@ class CashResource
             'description' => $expense->description,
             'submitter_is_beneficiary' => $expense->submitter_is_beneficiary,
             'paid_at' => $this->time($expense->paid_at),
-            'can_pay' => $expense->status === 'disetujui' && $this->access->canRecordCash($user, $organization)
+            'can_pay' => $expense->status === 'disetujui' && $this->access->canPay($user, $expense)
                 && ! ($expense->submitter_is_beneficiary && $expense->submitter_user_id === $user->id),
         ];
     }

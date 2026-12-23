@@ -27,4 +27,5 @@ enum Permission: string
     case ManageForumCategories = 'forum_categories.manage';
     case PartnerLocalInput = 'partners.local_input';
     case RevokePartners = 'partners.revoke';
+    case ManageEvents = 'events.manage';
 }
