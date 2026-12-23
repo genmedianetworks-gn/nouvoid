@@ -58,7 +58,7 @@ class OrderController extends Controller
 
     public function sales(Request $request, Organization $organization): JsonResponse
     {
-        abort_unless($this->access->canSell($request->user(), $organization), 403);
+        abort_unless($this->access->canFulfil($request->user(), $organization), 403);
 
         return $this->page($request, Order::query()->where('seller_organization_id', $organization->id));
     }
@@ -87,7 +87,7 @@ class OrderController extends Controller
 
     public function process(Request $request, Order $order): JsonResponse
     {
-        $this->seller($request, $order);
+        $this->fulfiller($request, $order);
 
         return $this->respond($request, $this->flow->process($request->user(), $order));
     }
@@ -102,7 +102,7 @@ class OrderController extends Controller
 
     public function addShipment(Request $request, Order $order): JsonResponse
     {
-        $this->seller($request, $order);
+        $this->fulfiller($request, $order);
         $data = $request->validate([
             'courier' => ['required', 'string', 'max:60'],
             'tracking_number' => ['nullable', 'string', 'max:64'],
@@ -113,7 +113,7 @@ class OrderController extends Controller
 
     public function updateShipment(Request $request, Shipment $shipment): JsonResponse
     {
-        $this->seller($request, $shipment->order);
+        $this->fulfiller($request, $shipment->order);
         $data = $request->validate([
             'courier' => ['sometimes', 'string', 'max:60'],
             'tracking_number' => ['nullable', 'string', 'max:64'],
@@ -186,6 +186,12 @@ class OrderController extends Controller
     {
         $this->view($request, $order);
         abort_unless($this->access->canSell($request->user(), $order->seller), 403);
+    }
+
+    private function fulfiller(Request $request, Order $order): void
+    {
+        $this->view($request, $order);
+        abort_unless($this->access->canFulfil($request->user(), $order->seller), 403);
     }
 
     private function respond(Request $request, Order $order, int $status = 200): JsonResponse

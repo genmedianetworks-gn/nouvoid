@@ -4,6 +4,7 @@ namespace App\Modules\Governance\Actions;
 
 use App\Models\User;
 use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\Elections\Models\Election;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Position;
@@ -33,6 +34,9 @@ class BoardService
 
             $this->terms->closeExpired($organization, $actor);
             $term = $this->terms->running($organization) ?? $this->openTerm($organization, $data['term'] ?? null, $actor);
+            if ($term->status !== 'aktif') {
+                throw new DomainError('term_closed', 'Periode ini tidak menerima penugasan.', 409);
+            }
             $startsOn = max($today, $term->starts_on->toDateString());
 
             if (BoardAssignment::query()->where('term_id', $term->id)->where('is_head', true)->where('status', 'aktif')->exists()) {
@@ -55,8 +59,8 @@ class BoardService
             $term = Term::query()->lockForUpdate()->findOrFail($term->id);
             $this->requireRunning($organization);
 
-            if (! in_array($term->status, ['draf', 'aktif'], true) || $term->isExpired(EffectivePermissions::today())) {
-                throw new DomainError('term_closed', 'Periode ini tidak menerima penugasan.', 409);
+            if (Election::query()->where('target_term_id', $term->id)->where('status', '!=', 'disahkan')->exists()) {
+                throw new DomainError('term_reserved', 'Periode tujuan diisi lewat pengesahan pemilihan.', 409);
             }
 
             $position = Position::query()->where('organization_id', $organization->id)
@@ -65,9 +69,15 @@ class BoardService
             if ($position->is_head) {
                 throw new DomainError('head_position_reserved', 'Ketua diangkat lewat pengakuan ketua.');
             }
+            // Dewan pengawas tetap bisa diisi selama pemilihan agar sengketa selalu ada peninjaunya.
+            $supervising = $position->isSupervisory() && in_array($term->status, ['aktif', 'pemilihan'], true)
+                && Election::openFor($organization->id);
+            if (! $supervising && (! in_array($term->status, ['draf', 'aktif'], true) || $term->isExpired(EffectivePermissions::today()))) {
+                throw new DomainError('term_closed', 'Periode ini tidak menerima penugasan.', 409);
+            }
 
             $startsOn = $data['starts_on'] ?? max(EffectivePermissions::today(), $term->starts_on->toDateString());
-            if ($startsOn < $term->starts_on->toDateString() || $startsOn > $term->ends_on->toDateString()) {
+            if ($startsOn < $term->starts_on->toDateString() || (! $supervising && $startsOn > $term->ends_on->toDateString())) {
                 throw new DomainError('invalid_date', 'Tanggal mulai di luar periode.');
             }
 

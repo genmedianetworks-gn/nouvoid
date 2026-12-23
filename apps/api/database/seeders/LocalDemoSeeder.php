@@ -27,6 +27,11 @@ use App\Modules\Finance\Models\FinancialAccount;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Actions\BoardService;
 use App\Modules\Governance\Actions\Decisions;
+use App\Modules\Governance\Elections\Actions\Candidates;
+use App\Modules\Governance\Elections\Actions\Setup;
+use App\Modules\Governance\Elections\ElectionAccess;
+use App\Modules\Governance\Elections\Models\Election;
+use App\Modules\Governance\Elections\Models\ElectionPosition;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Decision;
 use App\Modules\Governance\Models\Position;
@@ -85,6 +90,7 @@ class LocalDemoSeeder extends Seeder
             $this->board($regional, $chapter, $member, $privater);
             $this->finance($regional, $chapter, $member, $privater);
             $this->governance($regional, $member);
+            $this->election($regional);
             $this->forum($chapter);
             $this->partners($regional, $chapter);
             $this->events($chapter, $member);
@@ -442,6 +448,43 @@ class LocalDemoSeeder extends Seeder
                 'type' => 'penangguhan', 'subject_label' => 'Penangguhan contoh', 'member_number' => $member->member_number,
                 'basis' => 'Data contoh untuk mencoba banding.',
             ], null);
+        }
+    }
+
+    /** Satu musda contoh pada tahap pendaftaran, lengkap dengan panitia dan dua calon fiktif. */
+    private function election(Organization $regional): void
+    {
+        $chair = User::findByEmail('privater@example.test');
+        $document = OrgDocument::query()->where('type', 'sk')->where('status', 'berlaku')->first();
+        if (Election::query()->exists() || $chair === null || $document === null
+            || ! app(ElectionAccess::class)->canOrganize($chair, $regional)) {
+            return;
+        }
+
+        $setup = app(Setup::class);
+        $election = $setup->create($chair, $regional, [
+            'target_term' => [
+                'name' => 'Periode Berikutnya Contoh', 'starts_on' => now()->addYears(2)->addDay()->toDateString(),
+                'ends_on' => now()->addYears(4)->toDateString(),
+            ],
+            'registration_opens_at' => now()->subDay()->toIso8601String(), 'registration_closes_at' => now()->addDays(7)->toIso8601String(),
+            'voting_starts_at' => now()->addDays(8)->toIso8601String(), 'voting_ends_at' => now()->addDays(10)->toIso8601String(),
+        ]);
+        $setup->formCommittee($chair, $election, [
+            ['member_number' => 'DEMO-0004', 'role' => 'ketua'], ['member_number' => 'DEMO-0005', 'role' => 'bendahara'],
+        ], $document->id);
+        $nominator = User::findByEmail('bendahara@example.test');
+        $screener = User::findByEmail('bendaharareg@example.test');
+        $election = $setup->openRegistration($nominator, $election);
+
+        $candidates = app(Candidates::class);
+        foreach (['DEMO-0001', 'DEMO-0003'] as $number) {
+            $candidate = $candidates->nominate($nominator, $election, [
+                'member_number' => $number, 'position_id' => ElectionPosition::query()->where('election_id', $election->id)->value('position_id'),
+                'vision' => 'Visi contoh', 'mission' => 'Misi contoh',
+            ]);
+            $candidates->consent($candidate->member->user, $candidate, true);
+            $candidates->screen($screener, $candidate->refresh(), true, null);
         }
     }
 

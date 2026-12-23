@@ -11,6 +11,7 @@ use App\Modules\Finance\Models\LedgerEntry;
 use App\Modules\Finance\Models\LedgerReversal;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Http\GovernanceResource;
+use App\Modules\Governance\InterimRights;
 use App\Modules\Organization\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,10 +26,12 @@ class CashController extends Controller
     public function mine(Request $request, EffectivePermissions $permissions): JsonResponse
     {
         $user = $request->user();
-        $organizations = $permissions->officerGrants($user)->map(fn (array $grant) => $grant['assignment']->organization)->unique('id')->values();
+        $organizations = $permissions->officerGrants($user)->map(fn (array $grant) => $grant['assignment']->organization)
+            ->merge(app(InterimRights::class)->grants($user)->map(fn (array $grant) => $grant['organization']))
+            ->unique('id')->values();
 
         return response()->json(['data' => $organizations
-            ->filter(fn (Organization $o) => $this->access->isOfficer($user, $o))
+            ->filter(fn (Organization $o) => $this->access->isOfficer($user, $o) || $this->access->canViewBook($user, $o))
             ->map(fn (Organization $o) => [
                 'organization' => GovernanceResource::organization($o),
                 'can_view_book' => $this->access->canViewBook($user, $o),

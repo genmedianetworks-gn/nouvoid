@@ -12,10 +12,13 @@ use Illuminate\Database\Query\Builder as Query;
 
 #[Fillable([
     'organization_id', 'term_id', 'position_id', 'is_head', 'member_profile_id', 'starts_on',
-    'ends_on', 'status', 'mandate_basis', 'end_reason', 'created_by', 'ended_by', 'replaces_assignment_id',
+    'ends_on', 'status', 'mandate_basis', 'end_reason', 'created_by', 'ended_by', 'replaces_assignment_id', 'election_id',
 ])]
 class BoardAssignment extends Model
 {
+    /** Role yang tetap berlaku selama periodenya dalam proses pemilihan. */
+    public const CONTINUING_ROLES = ['dewan_pengawas', 'moderator_pusat', 'moderator_chapter', 'divisi_mitra'];
+
     protected function casts(): array
     {
         return ['is_head' => 'boolean', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d'];
@@ -50,8 +53,16 @@ class BoardAssignment extends Model
         $query
             ->where('board_assignments.status', 'aktif')
             ->where('board_assignments.starts_on', '<=', $today)
-            ->whereHas('term', fn (Builder $term) => $term->where('status', 'aktif')
-                ->where('starts_on', '<=', $today)->where('ends_on', '>=', $today))
+            ->where(fn (Builder $current) => $current
+                ->whereHas('term', fn (Builder $term) => $term->where('status', 'aktif')
+                    ->where('starts_on', '<=', $today)->where('ends_on', '>=', $today))
+                // Keputusan 6B-3: badan ini tetap bekerja sampai pengurus baru disahkan.
+                ->orWhere(fn (Builder $carried) => $carried
+                    ->whereHas('position.role', fn (Builder $role) => $role->whereIn('code', self::CONTINUING_ROLES))
+                    ->whereHas('term', fn (Builder $term) => $term->whereIn('status', ['aktif', 'pemilihan'])->where('starts_on', '<=', $today))
+                    ->whereExists(fn (Query $q) => $q->from('elections')
+                        ->whereColumn('elections.organization_id', 'board_assignments.organization_id')
+                        ->where('elections.status', '!=', 'disahkan'))))
             ->whereHas('position', fn (Builder $position) => $position->where('status', 'aktif')
                 ->where(fn (Builder $q) => $q->whereNull('org_unit_id')
                     ->orWhereHas('unit', fn (Builder $unit) => $unit->where('status', 'aktif'))))

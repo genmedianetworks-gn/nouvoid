@@ -7,6 +7,7 @@ use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Enums\Permission;
+use App\Modules\Governance\InterimRights;
 
 /** Siapa pembayar dan siapa pemverifikasi sebuah tagihan, diturunkan dari objeknya. */
 class InvoiceAccess
@@ -14,6 +15,7 @@ class InvoiceAccess
     public function __construct(
         private readonly EffectivePermissions $permissions,
         private readonly FinanceAccess $finance,
+        private readonly InterimRights $interim,
     ) {}
 
     public function isPayer(User $user, Invoice $invoice): bool
@@ -43,7 +45,8 @@ class InvoiceAccess
     {
         $organization = $invoice->organization;
         if ($this->permissions->allows($user, Permission::VerifyPayments, $organization)
-            && $this->finance->canRecordCash($user, $organization)) {
+            && ($this->finance->canRecordCash($user, $organization)
+                || $this->interim->permits($user, Permission::VerifyPayments, $organization))) {
             return true;
         }
 

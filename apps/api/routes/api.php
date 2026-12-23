@@ -32,6 +32,8 @@ use App\Modules\Finance\Http\ReceiptController;
 use App\Modules\Finance\Http\ReversalController;
 use App\Modules\Finance\Models\CashIncome;
 use App\Modules\Finance\Models\CashReceipt;
+use App\Modules\Governance\Elections\Http\ElectionController;
+use App\Modules\Governance\Elections\Models\Candidate;
 use App\Modules\Governance\Http\BoardController;
 use App\Modules\Governance\Http\DecisionController;
 use App\Modules\Governance\Http\HeadClaimController;
@@ -72,6 +74,7 @@ Route::model('registration', EventRegistration::class);
 Route::model('orgReport', OrgReport::class);
 Route::model('receipt', CashReceipt::class);
 Route::model('income', CashIncome::class);
+Route::model('candidate', Candidate::class);
 
 Route::get('/health', HealthController::class)->middleware('throttle:60,1');
 
@@ -167,6 +170,32 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/positions/{position}', [PositionController::class, 'destroy']);
     Route::delete('/terms/{term}', [TermController::class, 'destroy']);
     Route::post('/assignments/{assignment}/replace', [BoardController::class, 'replace']);
+
+    // Munas dan musda. Siapa melihat dan bertindak diperiksa di aksinya.
+    Route::get('/elections', [ElectionController::class, 'index']);
+    Route::get('/organizations/{organization}/elections', [ElectionController::class, 'organizationIndex']);
+    Route::post('/organizations/{organization}/elections', [ElectionController::class, 'store']);
+    Route::get('/elections/{election}', [ElectionController::class, 'show']);
+    Route::patch('/elections/{election}', [ElectionController::class, 'update']);
+    Route::delete('/elections/{election}', [ElectionController::class, 'destroy']);
+    Route::post('/elections/{election}/committee', [ElectionController::class, 'committee']);
+    Route::post('/elections/{election}/open-registration', [ElectionController::class, 'openRegistration']);
+    Route::get('/elections/{election}/candidates', [ElectionController::class, 'candidates']);
+    Route::post('/elections/{election}/candidates', [ElectionController::class, 'nominate']);
+    Route::post('/candidates/{candidate}/consent', [ElectionController::class, 'consent']);
+    Route::post('/candidates/{candidate}/screen', [ElectionController::class, 'screen']);
+    Route::get('/elections/{election}/handovers', [ElectionController::class, 'handovers']);
+    Route::post('/elections/{election}/handovers', [ElectionController::class, 'handover']);
+    Route::post('/elections/{election}/open-voting', [ElectionController::class, 'openVoting']);
+    Route::get('/elections/{election}/voters', [ElectionController::class, 'voters']);
+    Route::post('/elections/{election}/votes', [ElectionController::class, 'vote'])->middleware('throttle:30,1');
+    Route::post('/elections/{election}/close-voting', [ElectionController::class, 'closeVoting']);
+    Route::get('/elections/{election}/results', [ElectionController::class, 'results']);
+    Route::post('/elections/{election}/consensus', [ElectionController::class, 'consensus']);
+    Route::post('/elections/{election}/follow-up', [ElectionController::class, 'followUp']);
+    Route::post('/elections/{election}/finalize', [ElectionController::class, 'finalize']);
+    Route::post('/elections/{election}/ratify', [ElectionController::class, 'ratify']);
+    Route::post('/elections/{election}/resume', [ElectionController::class, 'resume']);
 
     // Pengakuan ketua chapter, dokumen organisasi, keputusan, dan banding.
     Route::get('/head-claims', [HeadClaimController::class, 'index']);

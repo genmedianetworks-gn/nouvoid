@@ -37,6 +37,8 @@ class ApprovalVoting
         return BoardAssignment::query()->effectiveOn(EffectivePermissions::today())
             ->where('board_assignments.organization_id', $organizationId)
             ->whereHas('position', fn ($q) => $q->where('level', 'inti'))
+            // Penugasan yang hanya berlanjut karena pemilihan tidak ikut memutus pengeluaran.
+            ->whereHas('term', fn ($q) => $q->where('status', 'aktif')->where('ends_on', '>=', EffectivePermissions::today()))
             ->with('memberProfile')->orderBy('id')->get();
     }
 

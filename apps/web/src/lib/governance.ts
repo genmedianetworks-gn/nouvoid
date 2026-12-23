@@ -15,7 +15,8 @@ export type Grant = {
   organization: { id: number; type: string; name: string };
   unit: string | null;
   position: string;
-  term: { id: number; name: string; ends_on: string };
+  // Kosong untuk pengurus sementara selama pemilihan.
+  term: { id: number; name: string; ends_on: string } | null;
   permissions: { code: string; scope: "sendiri" | "anak" | "turunan" }[];
 };
 
@@ -40,6 +41,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "documents.manage": "Kelola dokumen organisasi",
   "decisions.record": "Catat keputusan",
   "appeals.review": "Tinjau banding",
+  "elections.organize": "Atur pemilihan",
 };
 
 export const SCOPE_LABELS = {

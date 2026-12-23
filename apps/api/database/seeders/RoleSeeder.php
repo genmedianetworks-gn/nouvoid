@@ -65,6 +65,8 @@ class RoleSeeder extends Seeder
                 [Permission::ManageDocuments, self::OWN],
                 [Permission::RecordDecisions, self::OWN],
                 [Permission::ReviewAppeals, self::OWN],
+                // Musda: pusat membuat pemilihan dan menunjuk panitianya.
+                [Permission::ManageElections, self::CHILD],
                 $moderateAll, $categories,
             ], ['head' => true]],
             'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],
@@ -76,6 +78,7 @@ class RoleSeeder extends Seeder
             // Badan pengawas: izinnya sendiri, tanpa izin pengurus harian.
             'dewan_pengawas' => ['Dewan pengawas', 'nasional', [
                 [Permission::ReviewAppeals, self::OWN],
+                [Permission::ManageElections, self::OWN],
             ], ['unit' => 'pengawas']],
             'ketua_regional' => ['Ketua regional', 'regional', [
                 [Permission::ManageUnits, self::OWN],

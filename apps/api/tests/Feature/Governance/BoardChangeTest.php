@@ -54,7 +54,8 @@ class BoardChangeTest extends Stage6TestCase
         $member = $this->supervisor();
         $id = $this->national->id;
 
-        $this->assertSame(['appeals.review'], $this->api($member, 'GET', '/me/permissions')->json('data.*.permissions.*.code'));
+        // elections.organize: dewan pengawas membentuk panitia munas (Stage 6B).
+        $this->assertSame(['appeals.review', 'elections.organize'], $this->api($member, 'GET', '/me/permissions')->json('data.*.permissions.*.code'));
         $this->api($member, 'GET', "/organizations/{$id}/accounts")->assertNotFound();
         $this->api($member, 'POST', "/organizations/{$id}/expenses", [])->assertNotFound();
         $this->assertSame([], $this->api($member, 'GET', '/me/finance')->json('data'));

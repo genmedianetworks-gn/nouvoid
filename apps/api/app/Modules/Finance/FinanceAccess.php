@@ -6,8 +6,10 @@ use App\Models\User;
 use App\Modules\Events\CommitteeRoles;
 use App\Modules\Finance\Models\Expense;
 use App\Modules\Finance\Models\Votable;
+use App\Modules\Governance\Ability;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Enums\Permission;
+use App\Modules\Governance\InterimRights;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
@@ -22,6 +24,7 @@ class FinanceAccess
     public function __construct(
         private readonly EffectivePermissions $permissions,
         private readonly CommitteeRoles $committee,
+        private readonly InterimRights $interim,
     ) {}
 
     /** Peran panitia pada event pemilik kas pengeluaran itu; null bila bukan pengeluaran event. */
@@ -35,7 +38,19 @@ class FinanceAccess
     /** Bendahara organisasi, atau bendahara panitia untuk pengeluaran event-nya. */
     public function canPay(User $user, Expense $expense): bool
     {
-        return $this->canRecordCash($user, $expense->organization) || $this->committeeRole($user, $expense) === 'bendahara';
+        return $this->canRecordCash($user, $expense->organization) || $this->committeeRole($user, $expense) === 'bendahara'
+            || $this->canSettle($user, $expense);
+    }
+
+    /** Pengurus sementara hanya membayar yang sudah disetujui sebelum masa sementara dimulai. */
+    private function canSettle(User $user, Expense $expense): bool
+    {
+        if (! $this->interim->can($user, Ability::PayApprovedExpense, $expense->organization) || $expense->decided_at === null) {
+            return false;
+        }
+        $since = $this->interim->since($expense->organization);
+
+        return $since !== null && $expense->decided_at->lessThanOrEqualTo($since);
     }
 
     /** Penugasan berlaku milik user di organisasi itu. */
@@ -70,7 +85,8 @@ class FinanceAccess
     public function canViewBook(User $user, Organization $organization): bool
     {
         return $this->canRecordCash($user, $organization)
-            || $this->grants($user, $organization)->contains(fn (array $grant) => $grant['assignment']->position->level === 'inti');
+            || $this->grants($user, $organization)->contains(fn (array $grant) => $grant['assignment']->position->level === 'inti')
+            || $this->interim->can($user, Ability::ViewBook, $organization);
     }
 
     /** Chapter mencatat langsung, jadi hanya bendaharanya. */

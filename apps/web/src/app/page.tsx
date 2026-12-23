@@ -7,7 +7,7 @@ export default function Page() {
       <h1 style={{ fontSize: 20, marginBottom: 16 }}>Status sistem</h1>
       <ApiStatus />
       <p style={{ marginTop: 16 }}>
-        <Link href="/kepengurusan">Kepengurusan</Link> · <Link href="/dokumen">Dokumen</Link> · <Link href="/keputusan">Keputusan</Link> ·{" "}
+        <Link href="/kepengurusan">Kepengurusan</Link> · <Link href="/dokumen">Dokumen</Link> · <Link href="/keputusan">Keputusan</Link> · <Link href="/pemilihan">Pemilihan</Link> ·{" "}
         <Link href="/buku-kas">Buku kas</Link> · <Link href="/pengeluaran">Pengajuan</Link> ·{" "}
         <Link href="/persetujuan">Persetujuan</Link> · <Link href="/registrasi">Registrasi</Link> ·{" "}
         <Link href="/antrean">Antrean</Link> · <Link href="/anggota">Anggota</Link> ·{" "}

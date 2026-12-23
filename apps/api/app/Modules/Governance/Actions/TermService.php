@@ -4,6 +4,7 @@ namespace App\Modules\Governance\Actions;
 
 use App\Models\User;
 use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\Elections\Models\Election;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Term;
@@ -56,6 +57,9 @@ class TermService
             if ($term->status !== 'draf' || BoardAssignment::query()->where('term_id', $term->id)->exists()) {
                 throw new DomainError('term_in_use', 'Hanya periode draf tanpa penugasan yang bisa dihapus.', 409);
             }
+            if (Election::query()->where('target_term_id', $term->id)->exists()) {
+                throw new DomainError('election_open', 'Periode ini tujuan sebuah pemilihan.', 409);
+            }
             AuditLog::record($actor, 'term.deleted', $term, $term->organization_id, $term->attributesToArray());
             $term->delete();
         });
@@ -76,6 +80,7 @@ class TermService
             if ($term->isExpired(EffectivePermissions::today())) {
                 throw new DomainError('term_expired', 'Tanggal selesai periode sudah lewat.');
             }
+            $this->requireNoElection($organization->id);
 
             $this->closeExpired($organization, $actor);
             if ($this->running($organization)) {
@@ -90,12 +95,16 @@ class TermService
         });
     }
 
-    public function close(Term $term, ?User $actor): Term
+    /** $ratifying hanya dipakai pengesahan hasil pemilihan. */
+    public function close(Term $term, ?User $actor, bool $ratifying = false): Term
     {
-        return DB::transaction(function () use ($term, $actor) {
+        return DB::transaction(function () use ($term, $actor, $ratifying) {
             $term = Term::query()->lockForUpdate()->findOrFail($term->id);
             if (! in_array($term->status, ['aktif', 'pemilihan'], true)) {
                 throw new DomainError('term_not_running', 'Periode ini tidak sedang berjalan.', 409);
+            }
+            if (! $ratifying) {
+                $this->requireNoElection($term->organization_id);
             }
 
             $before = $term->attributesToArray();
@@ -126,6 +135,14 @@ class TermService
         $running = $this->running($organization);
         if ($running?->isExpired(EffectivePermissions::today())) {
             $this->close($running, $actor);
+        }
+    }
+
+    /** Selama pemilihan berjalan, periode hanya berganti lewat pengesahan. */
+    private function requireNoElection(int $organizationId): void
+    {
+        if (Election::openFor($organizationId)) {
+            throw new DomainError('election_open', 'Pemilihan sedang berjalan; periode berganti lewat pengesahan.', 409);
         }
     }
 }

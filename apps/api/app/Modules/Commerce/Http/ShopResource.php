@@ -99,7 +99,7 @@ class ShopResource
     public function order(Order $order, User $user): array
     {
         $buyer = $this->access->isBuyer($user, $order);
-        $staff = $this->access->canSell($user, $order->seller);
+        $staff = $this->access->canFulfil($user, $order->seller);
         $invoice = $order->invoice;
         $pending = $invoice->payments->contains(fn ($p) => $p->status === PaymentStatus::Pending);
         $verifies = $this->invoices->isVerifier($user, $invoice);

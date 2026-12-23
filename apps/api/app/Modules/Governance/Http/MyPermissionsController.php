@@ -4,12 +4,13 @@ namespace App\Modules\Governance\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Governance\EffectivePermissions;
+use App\Modules\Governance\InterimRights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MyPermissionsController extends Controller
 {
-    public function __invoke(Request $request, EffectivePermissions $permissions): JsonResponse
+    public function __invoke(Request $request, EffectivePermissions $permissions, InterimRights $interim): JsonResponse
     {
         $data = $permissions->grants($request->user())
             ->filter(fn (array $grant) => $grant['permissions']->isNotEmpty())
@@ -28,7 +29,14 @@ class MyPermissionsController extends Controller
                         ->map(fn ($row) => ['code' => $row->permission, 'scope' => $row->scope]),
                 ];
             })
-            ->values();
+            ->values()
+            // Pengurus sementara: hak terbatas tanpa jabatan.
+            ->concat($interim->grants($request->user())->map(fn (array $grant) => [
+                'organization' => GovernanceResource::organization($grant['organization']),
+                'unit' => null, 'position' => 'Pengurus sementara', 'term' => null,
+                'permissions' => array_map(fn (string $code) => ['code' => $code, 'scope' => 'sendiri'], $grant['permissions']),
+                'interim' => $grant['basis'], 'abilities' => $grant['abilities'],
+            ]));
 
         return response()->json(['data' => $data]);
     }

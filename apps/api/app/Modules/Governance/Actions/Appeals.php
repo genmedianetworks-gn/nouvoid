@@ -5,6 +5,7 @@ namespace App\Modules\Governance\Actions;
 use App\Models\User;
 use App\Modules\Finance\Models\RuleSetting;
 use App\Modules\Governance\AppealAccess;
+use App\Modules\Governance\Elections\ElectionDisputes;
 use App\Modules\Governance\Models\Appeal;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Governance\Models\Decision;
@@ -19,11 +20,17 @@ class Appeals
         private readonly AppealAccess $access,
         private readonly HeadClaims $claims,
         private readonly RestoreRevoked $partners,
+        private readonly ElectionDisputes $elections,
     ) {}
 
     /** Batas akhir: sekian hari setelah keputusan, sampai akhir hari WIB. */
     public static function deadline(Decision $decision): CarbonImmutable
     {
+        // Hasil pemilihan memakai masa sanggah pemilihannya.
+        if (ElectionDisputes::is($decision)) {
+            return ElectionDisputes::closesAt($decision);
+        }
+
         return CarbonImmutable::instance($decision->decided_at)->setTimezone('Asia/Jakarta')
             ->addDays(RuleSetting::int('appeals.deadline_days'))->endOfDay()->startOfSecond();
     }
@@ -61,6 +68,9 @@ class Appeals
                 throw new DomainError('reviewer_is_decider', 'Banding harus diputus orang lain.', 403);
             }
             abort_unless($this->access->canReview($reviewer, $decision), 403);
+            if (ElectionDisputes::is($decision) && $this->elections->isInterested($reviewer, $decision)) {
+                throw new DomainError('reviewer_is_decider', 'Panitia dan calon tidak boleh memutus sengketa pemilihannya.', 403);
+            }
             if ($appeal->status !== 'diajukan') {
                 throw new DomainError('already_decided', 'Banding ini sudah diputus.', 409);
             }
@@ -70,6 +80,7 @@ class Appeals
                 match ($decision->type) {
                     'penolakan_ketua' => $this->claims->reopen($decision, $reviewer),
                     'pencabutan_mitra' => $this->partners->handle($reviewer, $decision),
+                    'hasil_pemilihan' => ElectionDisputes::is($decision) ? $this->elections->reopen($decision, $reviewer) : null,
                     default => null,
                 };
             }

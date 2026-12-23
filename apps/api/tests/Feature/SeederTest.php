@@ -52,6 +52,8 @@ class SeederTest extends TestCase
         $this->assertSame(2, DB::table('partners')->count());
         $this->assertSame(3, DB::table('org_documents')->count());
         $this->assertSame(1, DB::table('decisions')->count());
+        $this->assertSame(['pendaftaran'], DB::table('elections')->pluck('status')->all());
+        $this->assertSame(2, DB::table('candidates')->where('screening_status', 'lolos')->count());
         $this->assertSame('aktif', DB::table('partner_subscriptions')->orderBy('id')->value('status'));
     }
 }

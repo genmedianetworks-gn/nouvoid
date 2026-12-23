@@ -21,6 +21,7 @@ import {
 import { Appeals } from './Appeals';
 import { MyBills } from './Bills';
 import { Documents } from './Documents';
+import { Elections } from './Elections';
 import { MyExpenses } from './Expenses';
 import { MyForum } from './Forum';
 import { Governance } from './Governance';
@@ -93,6 +94,7 @@ export default function ProofScreen() {
       {token !== undefined && <Documents key={`documents-${token ?? 'tamu'}`} token={token ?? null} />}
       {token && <Governance key={`governance-${token}`} token={token} />}
       {token && <Appeals key={`appeals-${token}`} token={token} />}
+      {token && <Elections key={`elections-${token}`} token={token} />}
       {token === undefined ? (
         <ActivityIndicator />
       ) : token ? (
@@ -295,7 +297,7 @@ function MyPermissions({ token }: { token: string }) {
                   <Text style={styles.subheading}>
                     {grant.position} · {grant.organization.name}
                   </Text>
-                  <Text style={styles.muted}>Sampai {grant.term.ends_on}</Text>
+                  <Text style={styles.muted}>{grant.term ? `Sampai ${grant.term.ends_on}` : 'Sampai pengurus baru disahkan'}</Text>
                   {grant.permissions.map((p) => (
                     <Text key={`${p.code}-${p.scope}`} style={styles.text}>
                       {PERMISSION_LABELS[p.code] ?? p.code} ({SCOPE_LABELS[p.scope]})

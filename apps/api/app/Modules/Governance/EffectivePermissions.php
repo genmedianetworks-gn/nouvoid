@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class EffectivePermissions
 {
+    public function __construct(private readonly InterimRights $interim) {}
+
     /** Tanggal hari ini menurut WIB; batas periode mengikuti kalender ini. */
     public static function today(): string
     {
@@ -67,7 +69,10 @@ class EffectivePermissions
                 $permissions = $permissions->whereIn('permission', $allowed);
             }
 
-            return ['assignment' => $assignment, 'permissions' => $permissions->values()];
+            // Dewan pengawas, moderator, dan divisi mitra yang terus bekerja selama pemilihan.
+            $carried = $assignment->term->status !== 'aktif' || $assignment->term->isExpired(self::today());
+
+            return ['assignment' => $assignment, 'permissions' => $permissions->values(), 'carried' => $carried];
         });
     }
 
@@ -77,7 +82,8 @@ class EffectivePermissions
      */
     public function officerGrants(User $user): Collection
     {
-        return $this->grants($user)->reject(fn (array $grant) => $grant['assignment']->position->isSupervisory())->values();
+        return $this->grants($user)
+            ->reject(fn (array $grant) => $grant['carried'] || $grant['assignment']->position->isSupervisory())->values();
     }
 
     public function isRunning(Organization $organization): bool
@@ -87,7 +93,8 @@ class EffectivePermissions
 
     public function allows(User $user, Permission $permission, Organization $target): bool
     {
-        return $this->matches($user, $permission, $target, includeOwn: true);
+        return $this->matches($user, $permission, $target, includeOwn: true)
+            || $this->interim->permits($user, $permission, $target);
     }
 
     /** Hanya dari organisasi di atasnya: untuk hal yang tidak boleh diputuskan sendiri. */
@@ -100,7 +107,7 @@ class EffectivePermissions
     {
         return $this->grants($user)->contains(
             fn (array $grant) => $grant['permissions']->contains('permission', $permission->value)
-        );
+        ) || $this->interim->grants($user)->contains(fn (array $grant) => in_array($permission->value, $grant['permissions'], true));
     }
 
     /**
@@ -115,6 +122,9 @@ class EffectivePermissions
                 fn ($row) => $row->permission === $permission->value && $row->scope === 'sendiri'
             ))
             ->map(fn (array $grant) => $grant['assignment']->organization_id)
+            ->merge($this->interim->grants($user)
+                ->filter(fn (array $grant) => in_array($permission->value, $grant['permissions'], true))
+                ->map(fn (array $grant) => $grant['organization']->id))
             ->unique()->values()->all();
     }
 

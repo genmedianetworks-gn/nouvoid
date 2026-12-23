@@ -18,7 +18,8 @@ export function Governance() {
     <main className={styles.page}>
       <h1 className={styles.title}>Pembuktian Stage 6A</h1>
       <p>
-        <Link href="/dokumen">Dokumen organisasi</Link> · <Link href="/keputusan">Keputusan dan banding</Link>
+        <Link href="/dokumen">Dokumen organisasi</Link> · <Link href="/keputusan">Keputusan dan banding</Link> ·{" "}
+        <Link href="/pemilihan">Pemilihan</Link>
       </p>
       {token ? (
         <SignedIn key={token} token={token} />
@@ -53,7 +54,7 @@ function SignedIn({ token }: { token: string }) {
                   <strong>
                     {grant.position} · {grant.organization.name}
                   </strong>
-                  <p className={styles.muted}>Sampai {grant.term.ends_on}</p>
+                  <p className={styles.muted}>{grant.term ? `Sampai ${grant.term.ends_on}` : "Sampai pengurus baru disahkan"}</p>
                   <ul className={styles.list}>
                     {grant.permissions.map((p) => (
                       <li key={`${p.code}-${p.scope}`}>

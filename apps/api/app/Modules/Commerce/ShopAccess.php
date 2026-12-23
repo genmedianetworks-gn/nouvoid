@@ -5,8 +5,10 @@ namespace App\Modules\Commerce;
 use App\Models\User;
 use App\Modules\Commerce\Models\Order;
 use App\Modules\Commerce\Models\Product;
+use App\Modules\Governance\Ability;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Enums\Permission;
+use App\Modules\Governance\InterimRights;
 use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Models\Organization;
@@ -14,12 +16,21 @@ use App\Modules\Organization\Models\Organization;
 /** Siapa boleh menjual, melihat, dan membeli. Semua dari penugasan dan keanggotaan di server. */
 class ShopAccess
 {
-    public function __construct(private readonly EffectivePermissions $permissions) {}
+    public function __construct(
+        private readonly EffectivePermissions $permissions,
+        private readonly InterimRights $interim,
+    ) {}
 
     /** Organisasi yang menunggak atau tidak berjalan tidak memberi izin ini. */
     public function canSell(?User $user, Organization $organization): bool
     {
         return $user !== null && $this->permissions->allows($user, Permission::SellMerchandise, $organization);
+    }
+
+    /** Mengirim pesanan yang sudah lunas: penjual, atau pengurus sementara. Membuka produk tidak termasuk. */
+    public function canFulfil(User $user, Organization $organization): bool
+    {
+        return $this->canSell($user, $organization) || $this->interim->can($user, Ability::ShipPaidOrder, $organization);
     }
 
     public function isMember(?User $user): bool
@@ -63,6 +74,6 @@ class ShopAccess
     /** Pesanan, termasuk alamat: hanya pembeli dan pengurus penjual berizin. */
     public function canViewOrder(User $user, Order $order): bool
     {
-        return $this->isBuyer($user, $order) || $this->canSell($user, $order->seller);
+        return $this->isBuyer($user, $order) || $this->canFulfil($user, $order->seller);
     }
 }

@@ -34,4 +34,5 @@ enum Permission: string
     case ManageDocuments = 'documents.manage';
     case RecordDecisions = 'decisions.record';
     case ReviewAppeals = 'appeals.review';
+    case ManageElections = 'elections.organize';
 }
