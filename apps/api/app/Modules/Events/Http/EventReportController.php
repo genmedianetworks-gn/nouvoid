@@ -106,6 +106,7 @@ class EventReportController extends Controller
         // Draf menampilkan angka buku kas saat ini; yang terbit memakai isi yang dibekukan.
         $snapshot = $published ? $report->snapshot : $this->builder->build($event);
         $changed = $published && $this->builder->lastEntryId($event) > $snapshot['last_entry_id'];
+        $snapshot = $this->builder->resolve($snapshot, $full);
         if (! $full) {
             $content = $this->builder->publicView($snapshot);
         } else {

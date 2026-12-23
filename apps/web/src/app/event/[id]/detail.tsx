@@ -43,6 +43,8 @@ export function Detail({ id }: { id: string }) {
             {(event.can_view_cash || event.can_submit_expense) && <Link href={`/event/${id}/pengeluaran`}>Kas dan pengeluaran</Link>}{" "}
             {(event.can_view_cash || event.can_record_income) && <Link href={`/event/${id}/pemasukan`}>Pemasukan</Link>}{" "}
             <Link href={`/event/${id}/laporan`}>Laporan</Link> <Link href={`/event/${id}/sponsor`}>Sponsor</Link>{" "}
+            <Link href={`/event/${id}/doorprize`}>Doorprize</Link>{" "}
+            {event.mode === "berbayar" && <Link href={`/event/${id}/paket`}>Paket dan ukuran</Link>}{" "}
             {(event.mode === "berbayar" || event.can_change_mode) && <Link href={`/event/${id}/berbayar`}>Berbayar dan tiket</Link>}{" "}
             {(event.can_attend || event.can_view_cash || event.can_record_refund) && (
               <Link href={`/event/${id}/penjualan`}>Penjualan dan pengembalian</Link>

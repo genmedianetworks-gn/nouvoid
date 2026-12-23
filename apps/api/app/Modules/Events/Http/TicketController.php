@@ -3,6 +3,8 @@
 namespace App\Modules\Events\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Commerce\ShopAccess;
+use App\Modules\Events\Actions\Packages;
 use App\Modules\Events\Actions\PaidEvents;
 use App\Modules\Events\Actions\Tickets;
 use App\Modules\Events\EventAccess;
@@ -86,13 +88,17 @@ class TicketController extends Controller
         abort_unless($this->events->canView($user, $event), 404);
         $manage = $user !== null && $this->events->canEdit($user, $event);
         $types = $event->mode === 'berbayar' && ($manage || $this->paid->approved($event))
-            ? TicketType::query()->where('event_id', $event->id)->orderBy('price')->get() : collect();
+            ? TicketType::query()->where('event_id', $event->id)->with('bundleItems.product.variants')->orderBy('price')->get() : collect();
 
         return response()->json([
             'data' => $types->map(fn (TicketType $type) => $this->resource->type($event, $type, $manage)),
             'approved' => $this->paid->approved($event),
             'can_manage' => $manage,
             'refund_policy' => Tickets::REFUND_POLICY,
+            'package' => [
+                'deadline_at' => EventResource::time($event->package_deadline_at),
+                'handover' => $event->handover, 'shipping_fee' => $event->shipping_fee,
+            ],
         ]);
     }
 
@@ -125,11 +131,20 @@ class TicketController extends Controller
     public function buy(Request $request, Event $event): JsonResponse
     {
         abort_unless($this->events->canView($request->user(), $event), 404);
-        $data = $request->validate(['ticket_type_id' => ['required', 'integer'], 'attendee_name' => ['required', 'string', 'max:150']]);
+        $data = $request->validate([
+            'ticket_type_id' => ['required', 'integer'], 'attendee_name' => ['required', 'string', 'max:150'],
+            'handover_method' => ['nullable', Rule::in(['ambil', 'kirim'])],
+            'recipient_name' => ['nullable', 'string', 'max:150'],
+            'recipient_phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
+        ] + PackageController::GOODS_RULES);
         if (! $request->boolean('accept_refund_policy')) {
-            throw new DomainError('policy_not_accepted', Tickets::REFUND_POLICY);
+            $package = TicketType::query()->whereKey($data['ticket_type_id'])->whereHas('bundleItems')->exists();
+            throw new DomainError('policy_not_accepted', $package ? Packages::POLICY : Tickets::REFUND_POLICY);
         }
-        $ticket = $this->tickets->buy($request->user(), $event, (int) $data['ticket_type_id'], trim($data['attendee_name']), $this->idempotencyKey($request));
+        $choice = array_filter(array_diff_key($data, ['ticket_type_id' => 1, 'attendee_name' => 1]), fn ($value) => filled($value));
+        $ticket = $this->tickets->buy($request->user(), $event, (int) $data['ticket_type_id'], trim($data['attendee_name']),
+            $this->idempotencyKey($request), $choice);
 
         return response()->json(['data' => $this->resource->ticket($ticket->refresh())], $ticket->wasRecentlyCreated ? 201 : 200);
     }
@@ -179,13 +194,15 @@ class TicketController extends Controller
         return response()->json(['data' => $this->resource->ticket($registration->refresh())], $payment->wasRecentlyCreated ? 201 : 200);
     }
 
-    public function sold(Request $request, Event $event): JsonResponse
+    public function sold(Request $request, Event $event, ShopAccess $shop): JsonResponse
     {
         $user = $request->user();
+        // Alamat kirim hanya untuk ketua panitia dan penjual merchandise.
+        $addresses = $this->events->role($user, $event) === 'ketua_panitia' || $shop->canSell($user, $event->organization);
         $this->allow($request, $event, $this->events->canAttend($user, $event) || $this->events->canHandleCash($user, $event));
         $this->tickets->releaseExpired($event->id);
         $rows = EventRegistration::query()->where('event_id', $event->id)->whereNotNull('ticket_type_id')
-            ->with(['ticketType', 'invoice'])->orderByDesc('id')->paginate(50);
+            ->with(['ticketType', 'invoice', 'goods'])->orderByDesc('id')->paginate(50);
         $count = fn (array $statuses) => EventRegistration::query()->where('event_id', $event->id)
             ->whereNotNull('ticket_type_id')->whereIn('status', $statuses)->count();
 
@@ -195,6 +212,10 @@ class TicketController extends Controller
                 'price' => $r->price, 'status' => $r->status, 'pay_before' => EventResource::time($r->hold_expires_at),
                 'invoice_id' => $r->invoice_id, 'invoice_number' => $r->invoice->number,
                 'payment_pending' => $r->invoice->hasPendingPayment(),
+                'goods' => EventMoneyResource::goods($r), 'goods_status' => $r->goods_status,
+                'handover_method' => $r->handover_method, 'courier' => $r->courier, 'tracking_number' => $r->tracking_number,
+                'can_hand_over' => $r->goods_status === 'menunggu' && $r->goods_stock === 'terjual',
+                'recipient' => $addresses ? EventMoneyResource::recipient($r) : null,
             ]),
             'summary' => ['waiting' => $count(['menunggu_bayar']), 'paid' => $count(['lunas', 'hadir']), 'attended' => $count(['hadir'])],
             'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],

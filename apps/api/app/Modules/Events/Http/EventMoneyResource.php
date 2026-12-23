@@ -3,6 +3,8 @@
 namespace App\Modules\Events\Http;
 
 use App\Models\User;
+use App\Modules\Commerce\Models\ProductVariant;
+use App\Modules\Events\Actions\Packages;
 use App\Modules\Events\Actions\Tickets;
 use App\Modules\Events\CheckinCode;
 use App\Modules\Events\EventAccess;
@@ -10,9 +12,11 @@ use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventPaidRequest;
 use App\Modules\Events\Models\EventRefund;
 use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Events\Models\RegistrationGoods;
 use App\Modules\Events\Models\Sponsorship;
 use App\Modules\Events\Models\SponsorshipPublicProof;
 use App\Modules\Events\Models\SponsorshipTier;
+use App\Modules\Events\Models\TicketBundleItem;
 use App\Modules\Events\Models\TicketType;
 use App\Modules\Events\SponsorshipAccess;
 use App\Modules\Finance\Enums\InvoicePurpose;
@@ -28,6 +32,7 @@ class EventMoneyResource
         private readonly EventResource $event,
         private readonly CheckinCode $code,
         private readonly Tickets $tickets,
+        private readonly Packages $packages,
     ) {}
 
     public function tier(SponsorshipTier $tier): array
@@ -120,6 +125,29 @@ class EventMoneyResource
             'status' => $type->status, 'on_sale' => $this->tickets->onSale($event, $type),
         ];
 
+        $items = $type->bundleItems;
+        if ($items->isNotEmpty()) {
+            $open = $this->packages->isOpen($event);
+            $data = [
+                'items' => $items->map(fn (TicketBundleItem $item) => [
+                    'id' => $item->id, 'product_id' => $item->product_id, 'product_name' => $item->product->name,
+                    'color' => $item->color, 'quantity' => $item->quantity, 'unit_price' => $item->unit_price,
+                    'variants' => $item->product->variants
+                        ->filter(fn ($v) => $v->is_active && ($item->color === null || $v->color === $item->color))
+                        ->map(fn ($v) => [
+                            'id' => $v->id, 'size' => $v->size, 'sleeve' => $v->sleeve, 'color' => $v->color,
+                            'price' => $item->unit_price + $v->price_delta,
+                            'remaining' => $item->product->mode === 'stok' ? $v->stock - $v->reserved : null,
+                        ])->values()->all(),
+                ])->all(),
+                'package_open' => $open, 'package_deadline_at' => EventResource::time($event->package_deadline_at),
+                'handover' => $event->handover, 'shipping_fee' => $event->shipping_fee, 'package_policy' => Packages::POLICY,
+                'on_sale' => $data['on_sale'] && $open,
+            ] + $data;
+        } else {
+            $data['items'] = [];
+        }
+
         return $manage ? $data + ['sold' => EventRegistration::query()->where('ticket_type_id', $type->id)
             ->whereIn('status', ['lunas', 'hadir'])->count()] : $data;
     }
@@ -136,6 +164,18 @@ class EventMoneyResource
             'type' => $ticket->ticketType->name,
             'attendee_name' => $ticket->guest_name ?? $ticket->display_name,
             'price' => $ticket->price,
+            'ticket_amount' => $ticket->ticket_amount,
+            'goods_amount' => $ticket->goods_amount,
+            'shipping_fee' => $ticket->shipping_fee,
+            'goods' => self::goods($ticket, true),
+            'goods_status' => $ticket->goods_status,
+            'handover_method' => $ticket->handover_method,
+            'courier' => $ticket->courier,
+            'tracking_number' => $ticket->tracking_number,
+            'recipient' => self::recipient($ticket),
+            'can_change_size' => $ticket->goods_status === 'menunggu' && $ticket->goods_stock !== 'dilepas'
+                && $this->packages->isOpen($ticket->event),
+            'package_deadline_at' => $ticket->goods_status === null ? null : EventResource::time($ticket->event->package_deadline_at),
             'status' => $ticket->status,
             'pay_before' => EventResource::time($ticket->hold_expires_at),
             'checked_in_at' => EventResource::time($ticket->checked_in_at),
@@ -145,13 +185,39 @@ class EventMoneyResource
                 'payment_pending' => $invoice->hasPendingPayment(),
                 'rejection_reason' => $invoice->payments()->reorder('id', 'desc')->value('rejection_reason'),
             ],
-            'refund_policy' => Tickets::REFUND_POLICY,
+            'refund_policy' => $ticket->goods_status === null ? Tickets::REFUND_POLICY : Packages::POLICY,
             'can_cancel' => in_array($ticket->status, ['menunggu_bayar', 'lunas'], true) && ! ($open && $invoice->hasPendingPayment())
                 && in_array($ticket->event->status, Event::OPEN, true),
             'can_pay' => $open && $invoice->isPayable() && ! $invoice->hasPendingPayment(),
             'can_send_late_payment' => $ticket->status === 'batal' && ! $invoice->status->isOpen()
                 && ! $invoice->payments()->whereIn('status', ['menunggu_verifikasi', 'terverifikasi'])->exists(),
         ];
+    }
+
+    /** Barang paket pada satu tiket; pilihan ganti ukuran hanya untuk pemiliknya. */
+    public static function goods(EventRegistration $ticket, bool $options = false): array
+    {
+        return $ticket->goods->map(function (RegistrationGoods $line) use ($options) {
+            $row = [
+                'bundle_item_id' => $line->bundle_item_id, 'variant_id' => $line->product_variant_id, 'product_name' => $line->product_name,
+                'sku' => $line->sku, 'size' => $line->size, 'sleeve' => $line->sleeve, 'color' => $line->color,
+                'unit_price' => $line->unit_price, 'quantity' => $line->quantity, 'line_total' => $line->line_total,
+            ];
+            if (! $options) {
+                return $row;
+            }
+            $current = $line->variant;
+
+            return $row + ['options' => ProductVariant::query()->where('product_id', $line->product_id)->where('is_active', true)
+                ->where('color', $line->color)->where('price_delta', $current->price_delta)->orderBy('id')->get()
+                ->map(fn (ProductVariant $v) => ['id' => $v->id, 'size' => $v->size, 'sleeve' => $v->sleeve])->all()];
+        })->all();
+    }
+
+    public static function recipient(EventRegistration $ticket): ?array
+    {
+        return $ticket->address === null ? null
+            : ['name' => $ticket->recipient_name, 'phone' => $ticket->recipient_phone, 'address' => $ticket->address];
     }
 
     public function refund(EventRefund $refund, User $user): array

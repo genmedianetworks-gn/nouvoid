@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { EVENT_STATUS, wib, type EventDetail, type Report, type ReportHead } from "@/lib/events";
 import { rupiah } from "@/lib/finance";
+import { PRIZE_SOURCE, PRIZE_STATUS } from "@/lib/packages";
 import { Card, Loaded } from "../../bukti/proof";
 import { useLoad } from "../../bukti/use-load";
 import styles from "../../bukti/proof.module.css";
@@ -173,6 +174,40 @@ function Content({ id, token, changed }: { id: number; token: string; changed: (
                   Nilai {rupiah(content.tickets.value)}, dikembalikan {rupiah(content.tickets.refunded_value)}, bersih{" "}
                   {rupiah(content.tickets.net)}.
                 </p>
+              </>
+            )}
+            {content.bundles && (
+              <>
+                <h3>Barang paket: {content.bundles.sold} paket</h3>
+                <p>
+                  Nilai {rupiah(content.bundles.goods_value)}
+                  {content.bundles.shipping_value > 0 && `, termasuk ongkir ${rupiah(content.bundles.shipping_value)}`}. Dicatat terpisah dari tiket.
+                </p>
+                <ul className={styles.list}>
+                  {content.bundles.rows.map((row, i) => (
+                    <li key={i}>
+                      {row.product_name} {row.size} {row.sleeve && `lengan ${row.sleeve}`} {row.color} · {row.quantity} · {rupiah(row.value)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {content.prizes && (
+              <>
+                <h3>Doorprize</h3>
+                <ul className={styles.list}>
+                  {content.prizes.map((row, i) => (
+                    <li key={i}>
+                      {row.name} × {row.quantity} · {PRIZE_STATUS[row.status]}
+                      <span className={styles.muted}>
+                        {PRIZE_SOURCE[row.source]}
+                        {row.source_name && ` · ${row.source_name}`}
+                        {row.estimated_value !== null && ` · taksiran ${rupiah(row.estimated_value)}, tidak masuk saldo`}
+                      </span>
+                      <span>Pemenang: {row.winners.map((winner) => winner.name).join(", ") || "-"}</span>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
             {content.surplus_transfers?.map((row, i) => (

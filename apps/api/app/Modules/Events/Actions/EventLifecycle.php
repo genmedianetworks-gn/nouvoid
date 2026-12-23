@@ -74,6 +74,7 @@ class EventLifecycle
                 $event->cancel_reason = $reason;
                 // Tiket lunas dan dana sponsor menjadi kewajiban pengembalian. Jejak check-in tetap tersimpan.
                 app(EventMoney::class)->cancelEvent($user, $event, (string) $reason);
+                app(PrizeDraws::class)->voidAll($event);
                 $event->registrations()->whereIn('status', ['terdaftar', 'hadir'])
                     ->update(['status' => 'batal', 'cancelled_at' => now(), 'updated_at' => now()]);
                 $event->seats_taken = 0;

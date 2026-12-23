@@ -89,7 +89,7 @@ class AttendanceController extends Controller
     {
         $this->allow($request, $event);
         $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['sometimes', 'integer', 'min:1']]);
-        $page = $event->registrations()->with('memberProfile')
+        $page = $event->registrations()->with(['memberProfile', 'goods'])
             ->when($request->query('q'), fn ($q, $term) => $q->whereRaw('(display_name ilike ? or guest_name ilike ? or phone_last4 = ?)',
                 ['%'.addcslashes($term, '%_\\').'%', '%'.addcslashes($term, '%_\\').'%', $term]))
             ->paginate(50);
@@ -153,6 +153,10 @@ class AttendanceController extends Controller
             'status' => $registration->status,
             'checked_in_at' => EventResource::time($registration->checked_in_at),
             'checkin_method' => $registration->checkin_method,
+            // Barang paket yang perlu diserahkan di meja check-in.
+            'goods_status' => $registration->goods_status,
+            'handover_method' => $registration->handover_method,
+            'goods' => EventMoneyResource::goods($registration),
         ];
     }
 }

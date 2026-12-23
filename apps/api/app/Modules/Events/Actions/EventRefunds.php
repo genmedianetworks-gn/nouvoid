@@ -59,7 +59,9 @@ class EventRefunds
             AuditLog::record($treasurer, 'event_refund.recorded', $refund, $refund->organization_id, $before);
 
             if ($amount > 0) {
-                $origin = LedgerEntry::query()->where('payment_id', $refund->payment_id)->where('kind', 'pembayaran')->firstOrFail();
+                // Entri barang paket tidak pernah dibalik; pengembalian hanya atas entri tiket atau sponsor.
+                $origin = LedgerEntry::query()->where('payment_id', $refund->payment_id)->where('kind', 'pembayaran')
+                    ->where('category', '!=', 'merchandise')->firstOrFail();
                 $this->ledger->post([
                     'financial_account_id' => $origin->financial_account_id, 'entry_date' => EffectivePermissions::today(),
                     'direction' => 'keluar', 'amount' => $amount, 'kind' => 'pembalik', 'category' => $origin->category,

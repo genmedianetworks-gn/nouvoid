@@ -5,6 +5,7 @@ import { Text, TextInput, View } from 'react-native';
 import { api, type Page } from './api';
 import type { Attendee, EventDetail } from './event-api';
 import { Failed, useSend } from './Forum';
+import { goodsText } from './ticket-api';
 import { Button, styles } from './ui';
 
 /** Check-in panitia: pindai QR, atau pilih nama bila QR hilang. */
@@ -25,7 +26,8 @@ export function CheckIn({ token, event }: { token: string; event: EventDetail })
   async function checkIn(body: { code: string } | { registration_id: number }) {
     await run(async () => {
       const { data } = await api<{ data: Attendee }>(`/events/${event.id}/check-ins`, { method: 'POST', token, body });
-      setMessage(data.already_checked_in ? `${data.name} sudah check-in sebelumnya.` : `${data.name} tercatat hadir.`);
+      const goods = data.goods.length ? ` Barang (${data.goods_status}): ${data.goods.map(goodsText).join(', ')}.` : '';
+      setMessage((data.already_checked_in ? `${data.name} sudah check-in sebelumnya.` : `${data.name} tercatat hadir.`) + goods);
       setFound((rows) => rows.map((row) => (row.id === data.id ? data : row)));
     });
   }
@@ -86,7 +88,7 @@ export function CheckIn({ token, event }: { token: string; event: EventDetail })
           <Text style={styles.text}>
             {row.name} {row.is_member ? '(anggota)' : `(HP …${row.phone_last4 ?? ''})`}
           </Text>
-          {row.status === 'terdaftar' ? (
+          {row.status === 'terdaftar' || row.status === 'lunas' ? (
             <Button label={`Tandai ${row.name} hadir`} disabled={busy} onPress={() => checkIn({ registration_id: row.id })} />
           ) : (
             <Text style={styles.muted}>{row.status === 'hadir' ? 'Sudah hadir' : 'Batal'}</Text>

@@ -18,6 +18,8 @@ use App\Modules\Events\Http\EventCashController;
 use App\Modules\Events\Http\EventController;
 use App\Modules\Events\Http\EventFundController;
 use App\Modules\Events\Http\EventReportController;
+use App\Modules\Events\Http\PackageController;
+use App\Modules\Events\Http\PrizeController;
 use App\Modules\Events\Http\SponsorshipController;
 use App\Modules\Events\Http\TicketController;
 use App\Modules\Events\Models\EventBudgetLine;
@@ -524,4 +526,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/events/{event}/refunds', [EventFundController::class, 'refunds']);
     Route::post('/event-refunds/{eventRefund}/record', [EventFundController::class, 'record']);
     Route::post('/events/{event}/surplus-transfers', [EventFundController::class, 'surplus']);
+});
+
+/* Paket tiket dan doorprize */
+Route::middleware('throttle:public')->get('/events/{event}/prizes', [PrizeController::class, 'index']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::patch('/events/{event}/package-settings', [PackageController::class, 'settings']);
+    Route::put('/ticket-types/{ticketType}/bundle-items', [PackageController::class, 'items']);
+    Route::patch('/tickets/{registration}/goods', [PackageController::class, 'changeSize']);
+    Route::post('/tickets/{registration}/goods/hand-over', [PackageController::class, 'handOver']);
+    Route::get('/events/{event}/size-recap', [PackageController::class, 'recap']);
+
+    Route::post('/events/{event}/prizes', [PrizeController::class, 'store']);
+    Route::patch('/event-prizes/{prize}', [PrizeController::class, 'update']);
+    Route::delete('/event-prizes/{prize}', [PrizeController::class, 'destroy']);
+    Route::post('/event-prizes/{prize}/void', [PrizeController::class, 'void']);
+    Route::post('/event-prizes/{prize}/draws', [PrizeController::class, 'draw']);
+    Route::post('/prize-draws/{draw}/received', [PrizeController::class, 'received']);
+    Route::post('/prize-draws/{draw}/redraw', [PrizeController::class, 'redraw']);
+    Route::get('/events/{event}/draws', [PrizeController::class, 'history']);
 });

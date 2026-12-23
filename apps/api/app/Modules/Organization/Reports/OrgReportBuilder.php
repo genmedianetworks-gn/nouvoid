@@ -23,7 +23,7 @@ class OrgReportBuilder
         'registrasi_member' => 'Registrasi anggota', 'perpanjangan' => 'Perpanjangan keanggotaan',
         'registrasi_chapter' => 'Pemasukan dari chapter', 'iuran_tahunan_chapter' => 'Pemasukan dari chapter',
         'langganan_mitra' => 'Langganan mitra', 'layanan_mitra' => 'Layanan mitra', 'pesanan' => 'Penjualan merchandise',
-        'sponsor' => 'Sponsor event', 'tiket_event' => 'Tiket event',
+        'sponsor' => 'Sponsor event', 'tiket_event' => 'Tiket event', 'merchandise' => 'Barang paket event',
     ];
 
     public function build(Organization $organization, string $kind, string $start, string $end): array

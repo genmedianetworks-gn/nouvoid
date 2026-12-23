@@ -9,6 +9,7 @@ use App\Modules\Commerce\Models\Product;
 use App\Modules\Commerce\Models\ProductVariant;
 use App\Modules\Commerce\Models\ShippingRate;
 use App\Modules\Commerce\ShopAccess;
+use App\Modules\Events\Actions\Packages;
 use App\Modules\Finance\Actions\Idempotent;
 use App\Modules\Finance\Actions\IssueInvoice;
 use App\Modules\Finance\Enums\InvoicePurpose;
@@ -142,9 +143,7 @@ class PlaceOrder
             throw new DomainError('preorder_closed', 'Masa pre-order sudah ditutup.', 409);
         }
         if ($product->preorder_quota !== null) {
-            $taken = (int) OrderItem::query()->where('product_id', $product->id)
-                ->whereIn('order_id', Order::query()->where('status', '!=', 'batal')->select('id'))->sum('quantity');
-            if ($taken + $quantity > $product->preorder_quota) {
+            if (Packages::preordered($product->id) + $quantity > $product->preorder_quota) {
                 throw new DomainError('preorder_full', 'Kuota pre-order sudah penuh.', 409);
             }
         }

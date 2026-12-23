@@ -15,6 +15,7 @@ import {
 import { Failed, useSend } from './Forum';
 import { Attendance } from './MyAttendance';
 import { newKey } from './registration-types';
+import { Doorprize } from './Doorprize';
 import { TicketShop } from './Tickets';
 import { Button, Card, styles } from './ui';
 
@@ -100,6 +101,7 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
           ) : (
             <Guest event={data} changed={event.reload} />
           )}
+          <Doorprize token={token} event={data} />
           {token && data.can_attend && <CheckIn token={token} event={data} />}
         </>
       )}

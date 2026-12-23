@@ -1,5 +1,6 @@
 // Bentuk jawaban API event. Semua aturan dan tombol yang boleh ditekan dihitung server.
 import type { Expense, LedgerEntry } from "./cashbook";
+import type { GoodsLine } from "./packages";
 
 export type EventSummary = {
   id: number;
@@ -62,6 +63,9 @@ export type Attendee = {
   checked_in_at: string | null;
   checkin_method: string | null;
   already_checked_in?: boolean;
+  goods_status: string | null;
+  handover_method: "ambil" | "kirim" | null;
+  goods: GoodsLine[];
 };
 
 export type CommitteeRow = { id: number; role: string; section_name: string | null; name: string; member_number: string };
@@ -136,6 +140,21 @@ export type Report = ReportHead & {
       net: number;
       rows: { name: string; price: number; sold: number; value: number; refunded_count: number; refunded_value: number }[];
     };
+    bundles?: {
+      sold: number;
+      goods_value: number;
+      shipping_value: number;
+      rows: { product_name: string; size: string | null; sleeve: string | null; color: string | null; quantity: number; value: number }[];
+    };
+    prizes?: {
+      name: string;
+      quantity: number;
+      source: string;
+      source_name: string | null;
+      estimated_value: number | null;
+      status: string;
+      winners: { name: string }[];
+    }[];
     surplus_transfers?: { date: string; amount: number; held_amount: number }[];
   };
 };

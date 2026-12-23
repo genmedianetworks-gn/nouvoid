@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api, type Page } from "@/lib/api";
 import { ATTEND_STATUS, type EventDetail } from "@/lib/events";
 import { rupiah } from "@/lib/finance";
+import { GOODS_STATUS, goodsText } from "@/lib/packages";
 import type { EventRefund, SoldTicket } from "@/lib/sponsors";
 import { Card, Loaded } from "../../bukti/proof";
 import { useLoad } from "../../bukti/use-load";
@@ -44,6 +45,33 @@ function Inner({ event, token, changed, version }: { event: EventDetail; token: 
                         {row.type} · {rupiah(row.price)} · {ATTEND_STATUS[row.status]} · {row.invoice_number}
                         {row.payment_pending && " · bukti menunggu diperiksa"}
                       </span>
+                      {row.goods_status && (
+                        <span className={styles.muted}>
+                          {row.goods.map(goodsText).join(", ")} · {row.handover_method === "kirim" ? "kirim ke alamat" : "ambil di lokasi"} ·{" "}
+                          {GOODS_STATUS[row.goods_status]}
+                          {row.tracking_number && ` · ${row.courier} ${row.tracking_number}`}
+                          {row.recipient && ` · ${row.recipient.name}, ${row.recipient.phone}, ${row.recipient.address}`}
+                        </span>
+                      )}
+                      {row.can_hand_over &&
+                        (row.handover_method === "kirim" ? (
+                          <Form
+                            button="Tandai dikirim"
+                            fields={[
+                              { name: "courier", label: "Kurir" },
+                              { name: "tracking_number", label: "Nomor resi" },
+                            ]}
+                            send={(body) => api(`/tickets/${row.id}/goods/hand-over`, { method: "POST", token, body: { ...body, status: "dikirim" } })}
+                            done={changed}
+                          />
+                        ) : (
+                          <Action
+                            secondary
+                            label="Tandai diambil"
+                            act={() => api(`/tickets/${row.id}/goods/hand-over`, { method: "POST", token, body: { status: "diambil" } })}
+                            done={changed}
+                          />
+                        ))}
                     </li>
                   ))}
                 </ul>

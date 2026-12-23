@@ -89,6 +89,11 @@ class Attendance
                 'status' => 'hadir', 'checked_in_at' => now(), 'checked_in_by' => $actor->id,
                 'checkin_method' => $qr !== null ? 'qr' : 'manual',
             ]);
+            // Barang yang diambil di lokasi diserahkan bersamaan dengan check-in.
+            if ($registration->handover_method === 'ambil' && $registration->goods_stock === 'terjual'
+                && $registration->goods_status === 'menunggu') {
+                $registration->update(['goods_status' => 'diambil', 'goods_handed_at' => now(), 'goods_handed_by' => $actor->id]);
+            }
             AuditLog::record($actor, 'registration.checked_in', $registration, $event->organization_id);
 
             return [$registration, false];

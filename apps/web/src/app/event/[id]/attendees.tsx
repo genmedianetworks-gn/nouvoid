@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, type Page } from "@/lib/api";
 import { ATTEND_STATUS, wib, type Attendee, type EventDetail } from "@/lib/events";
+import { GOODS_STATUS, goodsText } from "@/lib/packages";
 import { Card, Loaded } from "../../bukti/proof";
 import { useLoad } from "../../bukti/use-load";
 import styles from "../../bukti/proof.module.css";
@@ -65,7 +66,13 @@ function Inner({ event, token, changed, version }: { event: EventDetail; token: 
                       {row.is_member ? "Anggota" : `Umum · HP …${row.phone_last4 ?? ""}`} · {ATTEND_STATUS[row.status]}
                       {row.checked_in_at && ` · ${wib(row.checked_in_at)} (${row.checkin_method === "qr" ? "QR" : "manual"})`}
                     </span>
-                    {running && row.status === "terdaftar" && (
+                    {row.goods_status && (
+                      <span className={styles.muted}>
+                        Barang: {row.goods.map(goodsText).join(", ")} · {GOODS_STATUS[row.goods_status]}
+                        {row.handover_method === "kirim" && " (dikirim ke alamat)"}
+                      </span>
+                    )}
+                    {running && (row.status === "terdaftar" || row.status === "lunas") && (
                       <Action label="Tandai hadir" act={() => checkIn({ registration_id: row.id })} done={changed} />
                     )}
                   </li>

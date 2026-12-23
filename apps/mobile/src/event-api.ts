@@ -1,3 +1,4 @@
+import type { GoodsLine } from './ticket-api';
 import * as SecureStore from 'expo-secure-store';
 
 import { ApiError } from './api';
@@ -40,6 +41,8 @@ export type Attendee = {
   phone_last4: string | null;
   status: string;
   already_checked_in?: boolean;
+  goods_status: string | null;
+  goods: GoodsLine[];
 };
 
 export const EVENT_STATUS: Record<string, string> = {

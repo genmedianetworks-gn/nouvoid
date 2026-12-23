@@ -4,6 +4,7 @@ namespace App\Modules\Events\Actions;
 
 use App\Models\User;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventPrize;
 use App\Modules\Events\Models\OrgReport;
 use App\Modules\Events\ReportBuilder;
 use App\Modules\Finance\ApprovalVoting;
@@ -72,6 +73,8 @@ class Reports
                 throw new DomainError('report_has_pending_items', 'Masih ada pengeluaran atau pembalikan yang belum selesai.', 409);
             }
 
+            $this->assertPrizesSettled($event);
+
             $snapshot = $this->builder->build($event);
             $before = $report->attributesToArray();
             $report->update($snapshot['summary'] + [
@@ -89,6 +92,17 @@ class Reports
 
             return $report;
         });
+    }
+
+    /** Pemenang harus sudah diputuskan dan hadiah yang dibeli panitia sudah tercatat sebagai pengeluaran. */
+    private function assertPrizesSettled(Event $event): void
+    {
+        $open = EventPrize::query()->where('event_id', $event->id)->where('status', '!=', 'gugur')
+            ->where(fn ($q) => $q->where('status', '!=', 'diterima')->orWhere(fn ($b) => $b->where('source', 'panitia')->whereNull('expense_id')))
+            ->exists();
+        if ($open) {
+            throw new DomainError('report_has_pending_items', 'Masih ada doorprize yang belum selesai atau belum tercatat pengeluarannya.', 409);
+        }
     }
 
     private function assertReportable(Event $event): void

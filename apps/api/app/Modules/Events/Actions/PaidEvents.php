@@ -145,6 +145,9 @@ class PaidEvents
                 if (! $event->cash()->where('status', 'aktif')->exists()) {
                     throw new DomainError('account_not_set', 'Kas event belum dibuat.', 409);
                 }
+                if ($type->bundleItems()->exists() && ! app(Packages::class)->isOpen($event)) {
+                    throw new DomainError('package_closed', 'Isi batas pesan paket yang belum lewat.', 409);
+                }
             }
             $before = $type->attributesToArray();
             $type->update(['status' => $status]);
@@ -177,7 +180,8 @@ class PaidEvents
             TicketType::query()->where('event_id', $event->id)->delete();
         }
         $before = $event->attributesToArray();
-        $event->update(['mode' => $mode]);
+        $event->update(['mode' => $mode] + ($mode === 'gratis'
+            ? ['package_deadline_at' => null, 'handover' => 'ambil', 'shipping_fee' => 0] : []));
         AuditLog::record($user, 'event.mode_changed', $event, $event->organization_id, $before);
     }
 }

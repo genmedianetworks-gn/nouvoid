@@ -1,5 +1,6 @@
 // Bentuk jawaban API sponsor dan tiket. Aturan dan tombol yang boleh ditekan dihitung server.
 import type { EventSummary } from "./events";
+import type { BundleItem, GoodsLine } from "./packages";
 
 export type Tier = { id: number; name: string; min_amount: number; benefits: string[]; quota: number; remaining: number };
 
@@ -63,6 +64,9 @@ export type TicketType = {
   status: "tutup" | "dibuka";
   on_sale: boolean;
   sold?: number;
+  items: BundleItem[];
+  package_open?: boolean;
+  package_policy?: string;
 };
 
 export type SoldTicket = {
@@ -73,6 +77,13 @@ export type SoldTicket = {
   status: string;
   invoice_number: string;
   payment_pending: boolean;
+  goods: GoodsLine[];
+  goods_status: string | null;
+  handover_method: "ambil" | "kirim" | null;
+  courier: string | null;
+  tracking_number: string | null;
+  can_hand_over: boolean;
+  recipient: { name: string; phone: string; address: string } | null;
 };
 
 export type EventRefund = {

@@ -44,13 +44,14 @@ class VerifyPayment
                 AuditLog::record($verifier, 'payment.verified', $payment, $invoice->organization_id, $before);
 
                 // Seluruh uang yang masuk dicatat, termasuk lebih bayar.
-                app(Ledger::class)->post($money->ledgerColumns($invoice) + [
-                    'financial_account_id' => $invoice->financial_account_id, 'entry_date' => $payment->transferred_on->toDateString(),
-                    'direction' => 'masuk', 'amount' => $payment->amount, 'kind' => 'pembayaran',
-                    'category' => $invoice->purpose->value, 'description' => "Pembayaran {$invoice->number}",
-                    'payment_id' => $payment->id,
-                    'restricted' => in_array($invoice->purpose, [InvoicePurpose::ChapterRegistration, InvoicePurpose::ChapterAnnualDue], true),
-                ], $verifier);
+                foreach ($money->ledgerParts($invoice, $payment) as $part) {
+                    app(Ledger::class)->post($part + [
+                        'financial_account_id' => $invoice->financial_account_id, 'entry_date' => $payment->transferred_on->toDateString(),
+                        'direction' => 'masuk', 'kind' => 'pembayaran', 'description' => "Pembayaran {$invoice->number}",
+                        'payment_id' => $payment->id,
+                        'restricted' => in_array($invoice->purpose, [InvoicePurpose::ChapterRegistration, InvoicePurpose::ChapterAnnualDue], true),
+                    ], $verifier);
+                }
 
                 if (! $late) {
                     $before = $invoice->attributesToArray();

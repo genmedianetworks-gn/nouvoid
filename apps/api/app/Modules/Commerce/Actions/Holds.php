@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Commerce\Models\Order;
 use App\Modules\Commerce\Models\OrderItem;
 use App\Modules\Commerce\Models\ProductVariant;
+use App\Modules\Events\Actions\Tickets;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Models\AuditLog;
@@ -71,6 +72,9 @@ class Holds
     /** @param  list<int>  $variantIds */
     public function releaseForVariants(array $variantIds): int
     {
+        // Stok yang sama juga bisa ditahan paket tiket yang lewat batas bayar.
+        app(Tickets::class)->releaseExpiredForVariants($variantIds);
+
         return $this->releaseEach(Order::query()->whereIn('id', OrderItem::query()->whereIn('product_variant_id', $variantIds)->select('order_id')));
     }
 

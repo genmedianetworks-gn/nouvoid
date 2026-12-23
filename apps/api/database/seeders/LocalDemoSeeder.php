@@ -14,7 +14,12 @@ use App\Modules\Community\Models\ForumCategory;
 use App\Modules\Events\Actions\Attendance;
 use App\Modules\Events\Actions\Committee;
 use App\Modules\Events\Actions\EventLifecycle;
+use App\Modules\Events\Actions\Packages;
+use App\Modules\Events\Actions\PaidEvents;
+use App\Modules\Events\Actions\PrizeDraws;
+use App\Modules\Events\Actions\Tickets;
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventPrize;
 use App\Modules\Finance\Actions\IssueInvoice;
 use App\Modules\Finance\Actions\RecordIncome;
 use App\Modules\Finance\Actions\SubmitExpense;
@@ -96,6 +101,8 @@ class LocalDemoSeeder extends Seeder
             $this->events($chapter, $member);
             $this->shop($chapter);
             $this->paidOrder();
+            $this->packages($chapter);
+            $this->doorprize();
         });
     }
 
@@ -404,6 +411,71 @@ class LocalDemoSeeder extends Seeder
             'amount' => $order->total, 'transferred_on' => now('Asia/Jakarta')->toDateString(),
         ]);
         app(VerifyPayment::class)->handle(User::findByEmail('bendahara@example.test'), $payment);
+    }
+
+    /** Event berbayar dengan paket kaus, satu tiket paket lunas. */
+    private function packages(Organization $chapter): void
+    {
+        if (Event::query()->where('title', 'Jambore Contoh')->exists()) {
+            return;
+        }
+        $head = User::findByEmail('anggota@example.test');
+        $treasurer = User::findByEmail('bendahara@example.test');
+        $lifecycle = app(EventLifecycle::class);
+        $start = now()->addDays(15);
+        $event = $lifecycle->create($head, $chapter, [
+            'type' => 'kopdar', 'title' => 'Jambore Contoh', 'location' => 'Lapangan Contoh', 'quota' => 50,
+            'starts_at' => $start, 'ends_at' => $start->copy()->addHours(6),
+        ]);
+        $lifecycle->move($head, $event, 'dibuka');
+        $paid = app(PaidEvents::class);
+        $paid->decide($treasurer, $paid->submit($head, $event, 'Biaya sewa lapangan.', 'Satu tiket paket.'), true, null);
+        $general = FinancialAccount::query()->where('organization_id', $chapter->id)->where('type', 'umum')->sole();
+        FinancialAccount::query()->create([
+            'organization_id' => $chapter->id, 'organization_type' => 'chapter', 'event_id' => $event->id,
+            'type' => 'event', 'name' => 'Kas event: Jambore Contoh', 'bank_name' => $general->bank_name,
+            'account_number' => $general->account_number, 'account_holder' => $general->account_holder,
+        ]);
+        $packages = app(Packages::class);
+        $event = $packages->settings($head, $event->refresh(), [
+            'package_deadline_at' => now()->addDays(10), 'handover' => 'keduanya', 'shipping_fee' => 15_000,
+        ]);
+        $type = $paid->saveType($head, $event, null, [
+            'name' => 'Paket Kaus', 'price' => 50_000, 'quota' => 40, 'payment_hours' => 48,
+            'sales_start_at' => now()->subDay(), 'sales_end_at' => $start,
+        ]);
+        $shirt = Product::query()->where('name', 'Kaus Contoh')->firstOrFail();
+        $type = $packages->setItems($head, $type, [['product_id' => $shirt->id, 'quantity' => 1, 'unit_price' => 75_000]]);
+        $paid->setSales($head, $type, 'dibuka');
+
+        $buyer = User::findByEmail('privater@example.test');
+        $variant = ProductVariant::query()->where('sku', 'KAUS-M-pendek')->firstOrFail();
+        $ticket = app(Tickets::class)->buy($buyer, $event, $type->id, 'Privater Contoh', 'contoh-paket', [
+            'goods' => [['bundle_item_id' => $type->bundleItems->first()->id, 'variant_id' => $variant->id]], 'handover_method' => 'ambil',
+        ]);
+        $payment = app(SubmitPayment::class)->handle($buyer, $ticket->invoice, $this->picture(4), [
+            'amount' => $ticket->price, 'transferred_on' => now('Asia/Jakarta')->toDateString(),
+        ]);
+        app(VerifyPayment::class)->handle($treasurer, $payment);
+    }
+
+    /** Hadiah pada kopdar yang sedang berjalan, dengan dua peserta sudah check-in. */
+    private function doorprize(): void
+    {
+        $event = Event::query()->where('title', 'Kopdar Contoh')->where('status', 'berjalan')->first();
+        if ($event === null || EventPrize::query()->exists()) {
+            return;
+        }
+        $head = User::findByEmail('anggota@example.test');
+        $attendance = app(Attendance::class);
+        foreach (['Tamu Contoh Satu' => '081200000011', 'Tamu Contoh Dua' => '081200000012'] as $name => $phone) {
+            $guest = $attendance->registerGuest($event, $name, $phone, "contoh-undian-{$phone}");
+            $attendance->checkIn($head, $event, null, $guest->id);
+        }
+        app(PrizeDraws::class)->save($head, $event, null, [
+            'name' => 'Helm Contoh', 'quantity' => 1, 'source' => 'sumbangan', 'donor_name' => 'Donatur Contoh',
+            'estimated_value' => 300_000, 'draw_method' => 'aplikasi',
+        ]);
     }
 
     /** Gambar polos sebagai pengganti berkas; tidak pernah berkas asli. */

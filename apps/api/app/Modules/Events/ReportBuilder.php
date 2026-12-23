@@ -3,7 +3,10 @@
 namespace App\Modules\Events;
 
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventPrize;
+use App\Modules\Events\Models\EventRegistration;
 use App\Modules\Events\Models\EventSurplusTransfer;
+use App\Modules\Events\Models\RegistrationGoods;
 use App\Modules\Events\Models\Sponsorship;
 use App\Modules\Events\Models\SponsorshipPublicProof;
 use App\Modules\Events\Models\TicketType;
@@ -127,13 +130,16 @@ class ReportBuilder
                 ];
             })->values()->all(),
             'attendance' => ['registered' => $present->count(), 'attended' => $attended->count()],
-            'attendees' => $attended->pluck('display_name')->values()->all(),
+            // Peserta umum disimpan sebagai rujukan, sehingga namanya bisa dihapus setelah masa simpan.
+            'attendees' => $attended->map(fn ($r) => $r->member_profile_id === null ? ['ref' => $r->id] : $r->display_name)->values()->all(),
             'last_entry_id' => $this->lastEntryId($event),
         ] + array_filter([
             // Baris sponsor dan tiket hanya ada bila event memang punya datanya.
             'sponsors' => $this->sponsors($event),
             'sponsor_goods' => $this->sponsorGoods($event),
             'tickets' => $this->tickets($event),
+            'bundles' => $this->bundles($event),
+            'prizes' => $this->prizes($event),
             'surplus_transfers' => $this->surplusTransfers($event),
         ]);
     }
@@ -182,7 +188,8 @@ class ReportBuilder
     public function tickets(Event $event): array
     {
         $entries = $this->entries($event);
-        $money = $entries->where('kind', 'pembayaran')->whereNotNull('registration_id');
+        // Bagian barang paket punya barisnya sendiri.
+        $money = $entries->where('kind', 'pembayaran')->whereNotNull('registration_id')->where('category', '!=', 'merchandise');
         if ($event->mode !== 'berbayar' && $money->isEmpty()) {
             return [];
         }
@@ -204,6 +211,57 @@ class ReportBuilder
             'rows' => $rows, 'sold' => $total('sold'), 'value' => $total('value'),
             'refunded_value' => $total('refunded_value'), 'net' => $total('value') - $total('refunded_value'),
         ];
+    }
+
+    /** Barang paket yang uangnya sudah diterima. Nilainya tidak ikut dikembalikan saat event batal. */
+    public function bundles(Event $event): array
+    {
+        $money = $this->entries($event)->where('kind', 'pembayaran')->where('category', 'merchandise');
+        if ($money->isEmpty()) {
+            return [];
+        }
+        $lines = RegistrationGoods::query()->whereIn('registration_id', $money->pluck('registration_id'))->orderBy('product_variant_id')->get();
+        $rows = $lines->groupBy('product_variant_id')->map(fn (Collection $own) => [
+            'product_name' => $own->first()->product_name, 'size' => $own->first()->size, 'sleeve' => $own->first()->sleeve,
+            'color' => $own->first()->color, 'quantity' => (int) $own->sum('quantity'), 'value' => (int) $own->sum('line_total'),
+        ])->values()->all();
+
+        return [
+            'rows' => $rows, 'sold' => $money->count(), 'goods_value' => (int) $money->sum('amount'),
+            'shipping_value' => (int) $money->sum('amount') - (int) $lines->sum('line_total'),
+        ];
+    }
+
+    /** Hadiah, sumbernya, dan rujukan pemenang. Nilai taksiran tidak pernah ikut saldo. */
+    public function prizes(Event $event): array
+    {
+        return EventPrize::query()->where('event_id', $event->id)->with(['sponsorship', 'draws.winner'])->orderBy('id')->get()
+            ->map(fn (EventPrize $prize) => [
+                'name' => $prize->name, 'quantity' => $prize->quantity, 'source' => $prize->source,
+                'source_name' => $prize->source === 'sponsor' ? $prize->sponsorship->sponsor_name : $prize->donor_name,
+                'estimated_value' => $prize->estimated_value, 'status' => $prize->status,
+                'winners' => $prize->draws->where('outcome', 'diterima')->values()->map(fn ($draw) => $draw->winner->member_profile_id === null
+                    ? ['ref' => $draw->winner_registration_id] : ['member' => $draw->winner->display_name])->all(),
+            ])->all();
+    }
+
+    /** Mengisi nama peserta umum dari data saat ini. Nama yang sudah dihapus tidak bisa kembali dari laporan. */
+    public function resolve(array $content, bool $full): array
+    {
+        $prizes = $content['prizes'] ?? [];
+        $refs = collect($content['attendees'] ?? [])->merge(collect($prizes)->flatMap(fn (array $p) => $p['winners']))
+            ->filter(fn ($row) => is_array($row) && isset($row['ref']))->pluck('ref');
+        $people = EventRegistration::query()->whereIn('id', $refs)->get()->keyBy('id');
+        if (isset($content['attendees'])) {
+            $content['attendees'] = array_map(fn ($row) => is_array($row) ? $people[$row['ref']]->display_name : $row, $content['attendees']);
+        }
+        foreach ($prizes as $i => $prize) {
+            $content['prizes'][$i]['winners'] = array_map(fn (array $row) => ['name' => isset($row['ref'])
+                ? Names::of($people[$row['ref']], $full)
+                : ($full ? $row['member'] : Names::mask($row['member']))], $prize['winners']);
+        }
+
+        return $content;
     }
 
     public function surplusTransfers(Event $event): array
@@ -232,6 +290,10 @@ class ReportBuilder
             return ['recipient_name' => $initials($row['recipient_name'])] + $row;
         }, $snapshot['expenses']);
         $snapshot['event']['cancel_reason'] = null;
+        if (isset($snapshot['prizes'])) {
+            $snapshot['prizes'] = array_map(fn (array $row) => $row['source'] === 'sumbangan'
+                ? ['source_name' => $initials($row['source_name'])] + $row : $row, $snapshot['prizes']);
+        }
 
         return $snapshot;
     }

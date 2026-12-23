@@ -7,6 +7,8 @@ use App\Modules\Commerce\Models\OrderItem;
 use App\Modules\Commerce\Models\Product;
 use App\Modules\Commerce\Models\ProductVariant;
 use App\Modules\Content\MediaStorage;
+use App\Modules\Events\Models\RegistrationGoods;
+use App\Modules\Events\Models\TicketBundleItem;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Organization\Models\Organization;
 use App\Support\DomainError;
@@ -89,6 +91,7 @@ class CatalogService
             $variant = ProductVariant::query()->lockForUpdate()->findOrFail($variant->id);
             AuditLog::record($user, 'variant.removed', $variant, $variant->product->organization_id);
             OrderItem::query()->where('product_variant_id', $variant->id)->exists()
+                || RegistrationGoods::query()->where('product_variant_id', $variant->id)->exists()
                 ? $variant->update(['is_active' => false])
                 : $variant->delete();
         });
@@ -96,7 +99,9 @@ class CatalogService
 
     private function ordered(Product $product): bool
     {
-        return OrderItem::query()->where('product_id', $product->id)->exists();
+        return OrderItem::query()->where('product_id', $product->id)->exists()
+            || RegistrationGoods::query()->where('product_id', $product->id)->exists()
+            || TicketBundleItem::query()->where('product_id', $product->id)->exists();
     }
 
     private function save(User $user, Product $product, array $data, string $action): Product

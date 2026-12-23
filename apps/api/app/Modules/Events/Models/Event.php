@@ -22,7 +22,8 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'closed_at' => 'datetime', 'quota' => 'integer', 'seats_taken' => 'integer'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'closed_at' => 'datetime', 'quota' => 'integer', 'seats_taken' => 'integer',
+            'package_deadline_at' => 'datetime', 'shipping_fee' => 'integer'];
     }
 
     public function organization(): BelongsTo

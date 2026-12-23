@@ -3,9 +3,11 @@
 namespace App\Modules\Events\Actions;
 
 use App\Models\User;
+use App\Modules\Commerce\Actions\Holds;
 use App\Modules\Events\CommitteeRoles;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Events\Models\RegistrationGoods;
 use App\Modules\Events\Models\TicketType;
 use App\Modules\Finance\Actions\IssueInvoice;
 use App\Modules\Finance\Enums\InvoicePurpose;
@@ -27,18 +29,24 @@ class Tickets
         private readonly IssueInvoice $invoices,
         private readonly PaidEvents $paid,
         private readonly CommitteeRoles $committee,
+        private readonly Packages $packages,
+        private readonly Holds $holds,
     ) {}
 
-    public function buy(User $user, Event $event, int $typeId, string $attendee, string $key): EventRegistration
+    /** @param  array<string, mixed>  $choice  pilihan barang dan serah terima untuk tiket paket */
+    public function buy(User $user, Event $event, int $typeId, string $attendee, string $key, array $choice = []): EventRegistration
     {
         // Tahanan yang lewat batas dilepas dulu, sehingga kuota tidak menunggu scheduler.
         $this->releaseExpired($event->id);
+        if ($choice['goods'] ?? []) {
+            $this->holds->releaseForVariants(array_map('intval', array_column($choice['goods'], 'variant_id')));
+        }
 
-        return DB::transaction(function () use ($user, $event, $typeId, $attendee, $key) {
+        return DB::transaction(function () use ($user, $event, $typeId, $attendee, $key, $choice) {
             // Kunci akun: batas pesanan belum dibayar tidak bisa dilewati dengan kirim bersamaan.
             User::query()->lockForUpdate()->findOrFail($user->id);
             $event = Event::query()->lockForUpdate()->findOrFail($event->id);
-            $fingerprint = hash('sha256', json_encode([$user->id, $typeId, $attendee]));
+            $fingerprint = hash('sha256', json_encode([$user->id, $typeId, $attendee, ...($choice === [] ? [] : [$choice])]));
             $existing = EventRegistration::query()->where('event_id', $event->id)->where('idempotency_key', $key)->first();
             if ($existing !== null) {
                 if ($existing->request_fingerprint !== $fingerprint) {
@@ -62,22 +70,27 @@ class Tickets
             $account = $event->cash()->where('status', 'aktif')->first()
                 ?? throw new DomainError('account_not_set', 'Kas event belum dibuat.', 409);
 
+            $plan = $this->packages->plan($event, $type, $choice);
+            $price = $type->price + $plan['goods_amount'] + $plan['shipping_fee'];
+
             $deadline = now()->addHours($type->payment_hours)->startOfSecond();
             if ($event->starts_at->isFuture() && $event->starts_at->lessThan($deadline)) {
                 $deadline = $event->starts_at;
             }
-            $ticket = EventRegistration::query()->create([
+            $ticket = EventRegistration::query()->create($plan['attributes'] + [
                 'event_id' => $event->id, 'ticket_type_id' => $type->id, 'buyer_user_id' => $user->id,
-                'guest_name' => $attendee, 'display_name' => $this->mask($attendee), 'price' => $type->price,
+                'guest_name' => $attendee, 'display_name' => $this->mask($attendee), 'price' => $price,
+                'ticket_amount' => $type->price, 'goods_amount' => $plan['goods_amount'], 'shipping_fee' => $plan['shipping_fee'],
                 'status' => 'menunggu_bayar', 'qr_nonce' => Str::random(32), 'consented_at' => now(),
                 'policy_accepted_at' => now(), 'hold_expires_at' => $deadline,
                 'idempotency_key' => $key, 'request_fingerprint' => $fingerprint,
             ]);
             $invoice = $this->invoices->handle(
                 $event->organization, $user, InvoicePurpose::Ticket, 'event_registrations', $ticket->id, "tiket-{$ticket->id}",
-                amount: $type->price, actor: $user, dueAt: $deadline, expires: true, account: $account,
+                amount: $price, actor: $user, dueAt: $deadline, expires: true, account: $account,
             );
             $ticket->update(['invoice_id' => $invoice->id]);
+            $this->packages->hold($ticket, $plan['lines']);
             $event->increment('seats_taken');
             $type->increment('seats_taken');
             AuditLog::record($user, 'ticket.ordered', $ticket, $event->organization_id);
@@ -132,6 +145,14 @@ class Tickets
         return EventRegistration::query()->where('status', 'menunggu_bayar')->where('hold_expires_at', '<=', now())
             ->when($eventId, fn ($q) => $q->where('event_id', $eventId))->orderBy('id')->pluck('id')
             ->filter(fn (int $id) => $this->release($id))->count();
+    }
+
+    /** Tahanan paket yang lewat batas dan memegang varian ini, di event mana pun. */
+    public function releaseExpiredForVariants(array $variantIds): int
+    {
+        return EventRegistration::query()->where('status', 'menunggu_bayar')->where('hold_expires_at', '<=', now())
+            ->whereIn('id', RegistrationGoods::query()->whereIn('product_variant_id', $variantIds)->select('registration_id'))
+            ->orderBy('id')->pluck('id')->filter(fn (int $id) => $this->release($id))->count();
     }
 
     public function onSale(Event $event, TicketType $type): bool

@@ -24,6 +24,8 @@ use App\Modules\Governance\Models\AuditLog;
  */
 class EventMoney
 {
+    public function __construct(private readonly Packages $packages) {}
+
     /** Pembayaran tiket yang tagihannya sudah ditutup: uangnya tetap dicatat lalu dikembalikan. */
     public function acceptsLate(Invoice $invoice): bool
     {
@@ -31,14 +33,33 @@ class EventMoney
             && EventRegistration::query()->whereKey($invoice->reference_id)->value('status') === 'batal';
     }
 
-    /** @return array<string, mixed> kolom tambahan entri buku kas */
-    public function ledgerColumns(Invoice $invoice): array
+    /**
+     * Entri buku kas untuk satu pembayaran: kategori, jumlah, dan sambungan event.
+     * Pembayaran paket dipecah menjadi pemasukan tiket dan merchandise.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ledgerParts(Invoice $invoice, Payment $payment): array
     {
-        return match ($invoice->purpose) {
-            InvoicePurpose::Sponsorship => ['sponsorship_id' => $invoice->reference_id, 'category' => 'sponsor'],
-            InvoicePurpose::Ticket => ['registration_id' => $invoice->reference_id],
-            default => [],
-        };
+        $whole = ['category' => $invoice->purpose->value, 'amount' => $payment->amount];
+        if ($invoice->purpose === InvoicePurpose::Sponsorship) {
+            return [['sponsorship_id' => $invoice->reference_id, 'category' => 'sponsor'] + $whole];
+        }
+        if ($invoice->purpose !== InvoicePurpose::Ticket) {
+            return [$whole];
+        }
+        $ticket = EventRegistration::query()->findOrFail($invoice->reference_id);
+        $part = ['registration_id' => $ticket->id] + $whole;
+        // Barang yang sudah dilepas tidak terjual: seluruh uang dicatat sebagai tiket lalu dikembalikan.
+        if ($ticket->goods_stock !== 'ditahan') {
+            return [$part];
+        }
+        $goods = $ticket->goods_amount + $ticket->shipping_fee;
+
+        return [
+            ['amount' => $payment->amount - $goods] + $part,
+            ['amount' => $goods, 'category' => 'merchandise'] + $part,
+        ];
     }
 
     /** Panggil di dalam transaksi verifikasi, dengan invoice dan payment terkunci. */
@@ -61,6 +82,7 @@ class EventMoney
             $registration = EventRegistration::query()->lockForUpdate()->findOrFail($invoice->reference_id);
             if ($registration->status === 'batal') {
                 $this->closeInvoice($invoice, InvoiceStatus::Cancelled, null);
+                $this->packages->release($registration);
             } elseif ($registration->status === 'menunggu_bayar' && $registration->hold_expires_at->isPast()) {
                 $this->closeInvoice($invoice, InvoiceStatus::Expired, null);
                 $this->releaseSeat($registration, null);
@@ -86,6 +108,7 @@ class EventMoney
         $registration->update(['status' => 'batal', 'cancelled_at' => now()]);
         $event->decrement('seats_taken');
         $type->decrement('seats_taken');
+        $this->packages->release($registration);
         AuditLog::record($actor, 'ticket.cancelled', $registration, $event->organization_id, $before);
     }
 
@@ -95,9 +118,12 @@ class EventMoney
         if (EventRefund::query()->where('payment_id', $payment->id)->exists()) {
             return;
         }
+        // Barang paket yang sudah terjual tetap hak peserta; hanya bagian tiket yang kembali.
+        $ticket = isset($subject['registration_id']) ? EventRegistration::query()->find($subject['registration_id']) : null;
+        $amount = $ticket?->goods_stock === 'terjual' ? min($payment->amount, $ticket->ticket_amount) : $payment->amount;
         $refund = EventRefund::query()->create($subject + [
             'event_id' => $event->id, 'organization_id' => $event->organization_id, 'payment_id' => $payment->id,
-            'amount' => $payment->amount, 'cause' => $cause, 'status' => 'menunggu', 'created_by' => $actor->id,
+            'amount' => $amount, 'cause' => $cause, 'status' => 'menunggu', 'created_by' => $actor->id,
         ]);
         AuditLog::record($actor, 'event_refund.opened', $refund, $event->organization_id);
     }
@@ -158,6 +184,7 @@ class EventMoney
             if ($ticket->status === 'menunggu_bayar') {
                 if ($invoice->status->isOpen() && ! $invoice->hasPendingPayment()) {
                     $this->closeInvoice($invoice, InvoiceStatus::Cancelled, $actor);
+                    $this->packages->release($ticket);
                 }
             } else {
                 foreach ($invoice->payments()->where('status', PaymentStatus::Verified)->get() as $payment) {
@@ -187,6 +214,7 @@ class EventMoney
     {
         $ticket = EventRegistration::query()->lockForUpdate()->findOrFail($invoice->reference_id);
         $event = $ticket->event;
+        $this->packages->sell($ticket);
         if ($ticket->status !== 'menunggu_bayar') {
             $cause = $event->status === 'dibatalkan' ? 'event_batal' : 'terlambat';
             $this->oweRefund($payment, $event, $cause, $verifier, ['registration_id' => $ticket->id]);
