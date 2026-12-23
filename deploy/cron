@@ -1,0 +1,2 @@
+# Salin ke /etc/cron.d/nouvoid
+* * * * * nouvoid cd /srv/nouvoid/current/apps/api && php artisan schedule:run >> /dev/null 2>&1
