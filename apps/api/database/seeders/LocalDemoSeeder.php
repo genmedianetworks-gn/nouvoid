@@ -3,6 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Commerce\Actions\CatalogService;
+use App\Modules\Commerce\Actions\PlaceOrder;
+use App\Modules\Commerce\Models\Order;
+use App\Modules\Commerce\Models\Product;
+use App\Modules\Commerce\Models\ProductVariant;
+use App\Modules\Commerce\Models\ShippingRate;
 use App\Modules\Community\Actions\ListingActions;
 use App\Modules\Community\Models\ForumCategory;
 use App\Modules\Events\Actions\Attendance;
@@ -77,6 +83,8 @@ class LocalDemoSeeder extends Seeder
             $this->forum($chapter);
             $this->partners($regional, $chapter);
             $this->events($chapter, $member);
+            $this->shop($chapter);
+            $this->paidOrder();
         });
     }
 
@@ -332,6 +340,59 @@ class LocalDemoSeeder extends Seeder
         app(Attendance::class)->registerGuest($running, 'Peserta Contoh', '081200000001', "contoh-hadir-{$running->id}");
         app(Attendance::class)->registerMember($head, $member, $running, "contoh-hadir-anggota-{$running->id}");
         $lifecycle->move($head, $running, 'berjalan');
+    }
+
+    /** Toko chapter contoh: kas merchandise, ongkir, dan dua produk. Rekeningnya fiktif. */
+    private function shop(Organization $chapter): void
+    {
+        FinancialAccount::query()->firstOrCreate(
+            ['organization_id' => $chapter->id, 'type' => 'merchandise', 'status' => 'aktif'],
+            [
+                'organization_type' => 'chapter', 'name' => 'Kas merchandise',
+                'bank_name' => 'Bank Contoh', 'account_number' => '0000000009', 'account_holder' => 'Rekening Contoh',
+            ],
+        );
+        if (Product::query()->exists()) {
+            return;
+        }
+        ShippingRate::query()->create(['organization_id' => $chapter->id, 'name' => 'Kurir contoh', 'fee' => 15_000]);
+        ShippingRate::query()->create(['organization_id' => $chapter->id, 'name' => 'Ambil di sekretariat', 'fee' => 0, 'is_pickup' => true]);
+
+        $seller = User::findByEmail('bendahara@example.test');
+        $catalog = app(CatalogService::class);
+        $shirt = $catalog->create($seller, $chapter, [
+            'name' => 'Kaus Contoh', 'description' => 'Data contoh.', 'base_price' => 100_000, 'mode' => 'stok', 'status' => 'aktif',
+            'size_surcharges' => ['2XL' => 10_000], 'long_sleeve_surcharge' => 15_000,
+        ]);
+        foreach ([['M', 'pendek', 10], ['L', 'panjang', 5], ['2XL', 'pendek', 3]] as [$size, $sleeve, $stock]) {
+            $catalog->addVariant($seller, $shirt, [
+                'sku' => "KAUS-{$size}-{$sleeve}", 'size' => $size, 'sleeve' => $sleeve, 'color' => 'Hitam', 'stock' => $stock,
+            ]);
+        }
+        $jacket = $catalog->create($seller, $chapter, [
+            'name' => 'Jaket Pre-order Contoh', 'base_price' => 250_000, 'mode' => 'preorder', 'status' => 'aktif',
+            'preorder_closes_at' => now()->addMonth(), 'preorder_quota' => 30,
+        ]);
+        $catalog->addVariant($seller, $jacket, ['sku' => 'JAKET-L', 'size' => 'L', 'color' => 'Biru']);
+    }
+
+    /** Satu pesanan contoh yang sudah dibayar, untuk mencoba proses dan pengiriman. */
+    private function paidOrder(): void
+    {
+        if (Order::query()->whereNotNull('paid_at')->exists()) {
+            return;
+        }
+        $buyer = User::findByEmail('privater@example.test');
+        $variant = ProductVariant::query()->where('sku', 'KAUS-L-panjang')->firstOrFail();
+        $rate = ShippingRate::query()->where('organization_id', $variant->product->organization_id)->where('is_pickup', false)->firstOrFail();
+        $order = app(PlaceOrder::class)->handle($buyer, [
+            'items' => [['variant_id' => $variant->id, 'quantity' => 1]], 'shipping_rate_id' => $rate->id,
+            'recipient_name' => 'Penerima Contoh', 'recipient_phone' => '080000000000', 'address' => 'Jalan Contoh 1',
+        ], 'contoh-pesanan-dibayar');
+        $payment = app(SubmitPayment::class)->handle($buyer, $order->invoice, $this->picture(3), [
+            'amount' => $order->total, 'transferred_on' => now('Asia/Jakarta')->toDateString(),
+        ]);
+        app(VerifyPayment::class)->handle(User::findByEmail('bendahara@example.test'), $payment);
     }
 
     /** Gambar polos sebagai pengganti berkas; tidak pernah berkas asli. */

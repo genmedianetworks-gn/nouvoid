@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Models\AuditLog;
@@ -24,7 +25,9 @@ class CloseInvoice
      */
     public function expireOverdue(): int
     {
-        return Invoice::query()->where('status', InvoiceStatus::Issued)->where('expires_at', '<', now())->get()
+        // Tagihan pesanan ditutup bersama pelepasan stoknya (orders:release-expired).
+        return Invoice::query()->where('status', InvoiceStatus::Issued)->where('expires_at', '<', now())
+            ->where('purpose', '!=', InvoicePurpose::Order)->get()
             ->filter(fn (Invoice $invoice) => $this->close($invoice, InvoiceStatus::Expired, null) !== null)
             ->count();
     }

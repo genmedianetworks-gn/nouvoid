@@ -23,15 +23,17 @@ class SubmitPayment
      * Berkas yang sama untuk invoice yang masih menunggu mengembalikan payment yang ada,
      * sehingga kirim ulang karena sinyal buruk tidak menggandakan.
      *
+     * $late hanya untuk bukti pembayaran pesanan yang sudah batal; uangnya akan dikembalikan.
+     *
      * @param  array{amount: int, transferred_on: string, bank_reference?: ?string}  $data
      */
-    public function handle(User $user, Invoice $invoice, UploadedFile $file, array $data): Payment
+    public function handle(User $user, Invoice $invoice, UploadedFile $file, array $data, bool $late = false): Payment
     {
         $prepared = $this->storage->prepare($file);
         $stored = null;
 
         try {
-            return DB::transaction(function () use ($user, $invoice, $data, $prepared, &$stored) {
+            return DB::transaction(function () use ($user, $invoice, $data, $prepared, $late, &$stored) {
                 $invoice = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
                 $proof = PaymentProof::query()->where('sha256', $prepared['sha256'])->first();
 
@@ -41,10 +43,10 @@ class SubmitPayment
                     }
                     throw new DomainError('payment_pending_exists', 'Masih ada pembayaran yang menunggu verifikasi.', 409);
                 }
-                if (! $invoice->isPayable()) {
+                if (! $late && ! $invoice->isPayable()) {
                     throw new DomainError('invoice_not_payable', 'Tagihan ini tidak bisa dibayar lagi.', 409);
                 }
-                if (! $invoice->allows_partial && $data['amount'] < $invoice->outstanding()) {
+                if (! $late && ! $invoice->allows_partial && $data['amount'] < $invoice->outstanding()) {
                     throw new DomainError('partial_not_allowed', 'Tagihan ini harus dibayar penuh.');
                 }
                 if ($proof !== null && $proof->invoice_id !== $invoice->id) {

@@ -104,7 +104,13 @@
 
 .pager {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.page .pager button {
+  white-space: nowrap;
+  padding: 0 16px;
 }
 
 .form input[type="checkbox"] {

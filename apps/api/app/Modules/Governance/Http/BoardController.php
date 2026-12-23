@@ -7,6 +7,7 @@ use App\Modules\Governance\Actions\BoardService;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Governance\Models\Term;
+use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Organization\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,11 +17,14 @@ class BoardController extends Controller
 {
     public function __construct(private readonly BoardService $board) {}
 
-    /** Pengurus aktif terbuka untuk semua akun yang masuk; riwayat (?term_id=) hanya untuk pengelola. */
+    /** Pengurus aktif untuk anggota aktif dan pengurus; akun yang hanya mendaftar tidak. Riwayat (?term_id=) hanya untuk pengelola. */
     public function show(Request $request, Organization $organization): JsonResponse
     {
         $manages = $request->user()->can('viewAny', [Term::class, $organization]);
         abort_unless($organization->isPubliclyVisible() || $manages, 404);
+        $user = $request->user();
+        abort_unless($manages || $user->memberProfile?->status === MemberStatus::Active
+            || app(EffectivePermissions::class)->grants($user)->isNotEmpty(), 403);
 
         $filters = $request->validate(['term_id' => ['sometimes', 'integer', 'min:1']]);
         $today = EffectivePermissions::today();

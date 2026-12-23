@@ -35,7 +35,8 @@ export const rupiah = (value: number) => `Rp${value.toLocaleString('id-ID')}`;
  */
 export function uploadProof(
   token: string,
-  invoiceId: number,
+  /** Nomor tagihan, atau path lain yang menerima bukti bayar. */
+  target: number | string,
   fields: { amount: string; transferred_on: string },
   proof: Proof,
 ): Promise<void> {
@@ -46,7 +47,8 @@ export function uploadProof(
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${API_URL}/api/v1/invoices/${invoiceId}/payments`);
+    const path = typeof target === 'number' ? `/invoices/${target}/payments` : target;
+    request.open('POST', `${API_URL}/api/v1${path}`);
     request.setRequestHeader('Accept', 'application/json');
     request.setRequestHeader('Authorization', `Bearer ${token}`);
     request.timeout = 60_000;

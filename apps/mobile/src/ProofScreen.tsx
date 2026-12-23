@@ -26,6 +26,10 @@ import { MyMembership } from './Membership';
 import { Events } from './Events';
 import { MyPartners, PartnerDirectory } from './Partner';
 import { API_URL, fetchHealth } from './health';
+import { AccountForms } from './AccountForms';
+import { MyOrders } from './Orders';
+import { OrgReports } from './OrgReports';
+import { Shop } from './Shop';
 import { MyRegistration } from './Registration';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
 import { Button, Card, styles } from './ui';
@@ -78,9 +82,12 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 5A</Text>
+      <Text style={styles.title}>Pembuktian Stage 5B</Text>
       <ApiStatus />
-      {token !== undefined && <Events key={`events-${token ?? 'tamu'}`} token={token ?? null} />}      {token === undefined ? (
+      {token !== undefined && <Events key={`events-${token ?? 'tamu'}`} token={token ?? null} />}
+      {token !== undefined && <Shop key={`shop-${token ?? 'tamu'}`} token={token ?? null} />}
+      {token !== undefined && <OrgReports key={`reports-${token ?? 'tamu'}`} token={token ?? null} />}
+      {token === undefined ? (
         <ActivityIndicator />
       ) : token ? (
         <Account key={token} token={token} signOut={signOut} />
@@ -89,6 +96,12 @@ export default function ProofScreen() {
           <Text style={styles.text}>Belum masuk.</Text>
           {notice && <Text style={styles.text}>{notice}</Text>}
           <LoginForm
+            onToken={(value) => {
+              setNotice(null);
+              setToken(value);
+            }}
+          />
+          <AccountForms
             onToken={(value) => {
               setNotice(null);
               setToken(value);
@@ -234,6 +247,7 @@ function Account({
         </Loaded>
         <Button label="Keluar" onPress={logout} />
       </Card>
+      <MyOrders token={token} />
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
       <MyMembership key={`membership-${version}`} token={token} changed={() => setVersion((n) => n + 1)} />
       <MyBills key={`dues-${version}`} token={token} path="/me/dues" title="Tagihan iuran saya" />

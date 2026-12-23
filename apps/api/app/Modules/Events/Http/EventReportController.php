@@ -20,7 +20,7 @@ class EventReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate(['organization_id' => ['sometimes', 'integer'], 'page' => ['sometimes', 'integer', 'min:1']]);
-        $page = OrgReport::query()->where('status', 'terbit')
+        $page = OrgReport::query()->where('status', 'terbit')->whereNotNull('event_id')
             ->whereRaw("version = (select max(version) from org_reports latest where latest.event_id = org_reports.event_id and latest.status = 'terbit')")
             ->when($request->query('organization_id'), fn ($q, $id) => $q->where('organization_id', $id))
             ->whereHas('event.organization', fn ($q) => $q->publiclyVisible())
@@ -38,6 +38,8 @@ class EventReportController extends Controller
     public function show(Request $request, OrgReport $orgReport): JsonResponse
     {
         $report = $orgReport;
+        // Laporan organisasi punya aturan lihatnya sendiri; tidak boleh lewat jalur event.
+        abort_if($report->event_id === null, 404);
         $user = $request->user('sanctum');
         $event = $report->event;
         if ($report->status === 'draf') {
@@ -73,6 +75,7 @@ class EventReportController extends Controller
     public function publish(Request $request, OrgReport $orgReport, Reports $reports): JsonResponse
     {
         $report = $orgReport;
+        abort_if($report->event_id === null, 404);
         $event = $report->event;
         abort_unless($this->access->canView($request->user(), $event), 404);
         abort_unless($this->access->isOrgTreasurer($request->user(), $event), 403);

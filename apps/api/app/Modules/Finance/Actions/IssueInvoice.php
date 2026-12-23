@@ -36,6 +36,7 @@ class IssueInvoice
         int $periods = 1,
         ?FeeSchedule $schedule = null,
         ?CarbonInterface $dueAt = null,
+        bool $expires = false,
     ): Invoice {
         // Jumlah periode hanya ikut bila lebih dari satu, agar sidik tagihan lama tetap sama.
         $fingerprint = hash('sha256', json_encode([
@@ -50,7 +51,7 @@ class IssueInvoice
         $this->checkParties($recipient, $payer, $purpose);
 
         try {
-            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods, $schedule, $dueAt) {
+            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods, $schedule, $dueAt, $expires) {
                 // Iuran membawa tarif dan jatuh temponya sendiri: pemilik tarif bisa beda dari penerima.
                 $schedule ??= $amount === null ? FeeSchedule::current($recipient, $purpose) : null;
                 $total = $amount ?? ($schedule === null ? null : $schedule->amount * $periods);
@@ -89,7 +90,7 @@ class IssueInvoice
                     'status' => InvoiceStatus::Issued,
                     'due_at' => $due->utc(),
                     // Tagihan iuran tidak pernah kedaluwarsa.
-                    'expires_at' => $dueAt === null && $schedule?->expires_unpaid ? $due : null,
+                    'expires_at' => $expires || ($dueAt === null && $schedule?->expires_unpaid) ? $due : null,
                     'idempotency_key' => $idempotencyKey,
                     'request_fingerprint' => $fingerprint,
                     'created_by' => $actor?->id,
@@ -118,10 +119,10 @@ class IssueInvoice
     private function checkParties(Organization $recipient, User|MemberProfile|Organization $payer, InvoicePurpose $purpose): void
     {
         $expected = $purpose->payerOrganizationType();
-        // Pendaftar dan mitra membayar atas nama akunnya.
+        // Pendaftar, mitra, dan pembeli merchandise membayar atas nama akunnya.
         $payerFits = match (true) {
-            $payer instanceof User => $purpose->isRegistration() || $purpose->isPartner(),
-            $purpose->isPartner() => false,
+            $payer instanceof User => $purpose->isRegistration() || $purpose->isPartner() || $purpose === InvoicePurpose::Order,
+            $purpose->isPartner(), $purpose === InvoicePurpose::Order => false,
             $expected === null => $payer instanceof MemberProfile,
             default => $payer instanceof Organization && $payer->type === $expected,
         };

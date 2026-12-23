@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    private const TOKEN_DAYS = 7;
+    public const TOKEN_DAYS = 7;
 
     public function login(LoginRequest $request): JsonResponse
     {

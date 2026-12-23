@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Commerce\Console\ReleaseExpiredOrders;
 use App\Modules\Community\Console\ExpireListings;
 use App\Modules\Content\Console\PruneMedia;
 use App\Modules\Events\Console\PurgeGuestData;
@@ -21,6 +22,7 @@ use App\Modules\Governance\Models\Term;
 use App\Modules\Governance\Policies\BoardAssignmentPolicy;
 use App\Modules\Governance\Policies\PositionPolicy;
 use App\Modules\Governance\Policies\TermPolicy;
+use App\Modules\Identity\Console\PruneAccountCodes;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Membership\Models\Motorcycle;
 use App\Modules\Membership\Policies\MemberProfilePolicy;
@@ -67,11 +69,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport', 'product', 'variant', 'shippingRate', 'order', 'shipment', 'orderRefund'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class, PruneAccountCodes::class, ReleaseExpiredOrders::class]);
 
         // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
         // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.
@@ -86,6 +88,14 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(20)->by('ip:'.$request->ip()),
                 Limit::perMinute(5)->by('akun:'.Str::lower(is_string($email) ? $email : '').'|'.$request->ip()),
+            ];
+        });
+        RateLimiter::for('account', function (Request $request) {
+            $email = $request->input('email');
+
+            return [
+                Limit::perMinute(20)->by('akun-ip:'.$request->ip()),
+                Limit::perMinute(10)->by('akun-email:'.Str::lower(is_string($email) ? $email : '')),
             ];
         });
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(10)->by('akun:'.$request->user()?->id));

@@ -2,6 +2,12 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Modules\Commerce\Http\CatalogController;
+use App\Modules\Commerce\Http\OrderController;
+use App\Modules\Commerce\Http\SellerController;
+use App\Modules\Commerce\Models\OrderRefund;
+use App\Modules\Commerce\Models\ProductVariant;
+use App\Modules\Commerce\Models\ShippingRate;
 use App\Modules\Community\Http\ForumCategoryController;
 use App\Modules\Community\Http\ListingController;
 use App\Modules\Community\Http\PublicForumController;
@@ -31,6 +37,7 @@ use App\Modules\Governance\Http\MyPermissionsController;
 use App\Modules\Governance\Http\PositionController;
 use App\Modules\Governance\Http\RoleController;
 use App\Modules\Governance\Http\TermController;
+use App\Modules\Identity\Http\AccountController;
 use App\Modules\Identity\Http\AuthController;
 use App\Modules\Membership\Http\ChapterRegistrationController;
 use App\Modules\Membership\Http\MemberDirectoryController;
@@ -46,12 +53,16 @@ use App\Modules\Moderation\Http\RulesController;
 use App\Modules\Organization\Http\OrganizationController;
 use App\Modules\Organization\Http\OrganizationStatusController;
 use App\Modules\Organization\Http\OrgUnitController;
+use App\Modules\Organization\Reports\Http\OrgReportController;
 use App\Modules\Partners\Http\DirectoryController;
 use App\Modules\Partners\Http\MemberController;
 use App\Modules\Partners\Http\OwnerController;
 use App\Modules\Partners\Http\StaffController;
 use Illuminate\Support\Facades\Route;
 
+Route::model('variant', ProductVariant::class);
+Route::model('shippingRate', ShippingRate::class);
+Route::model('orderRefund', OrderRefund::class);
 Route::model('committee', EventCommittee::class);
 Route::model('budgetLine', EventBudgetLine::class);
 Route::model('registration', EventRegistration::class);
@@ -62,6 +73,14 @@ Route::model('income', CashIncome::class);
 Route::get('/health', HealthController::class)->middleware('throttle:60,1');
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+// Akun publik. Batas per IP dan per email; kode dibatasi lagi di layanan.
+Route::middleware('throttle:account')->group(function () {
+    Route::post('/auth/register', [AccountController::class, 'register']);
+    Route::post('/auth/verify-email', [AccountController::class, 'verify']);
+    Route::post('/auth/forgot-password', [AccountController::class, 'forgot']);
+    Route::post('/auth/reset-password', [AccountController::class, 'reset']);
+});
 
 Route::middleware('throttle:public')->group(function () {
     // Hanya kategori forum berstatus publik.
@@ -331,4 +350,47 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/events/{event}/reports', [EventReportController::class, 'draft']);
     Route::post('/reports/event/{orgReport}/publish', [EventReportController::class, 'publish']);
+});
+
+// Merchandise. Katalog dan laporan terbit boleh dibaca tanpa akun, sesuai visibilitasnya.
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/products', [CatalogController::class, 'index']);
+    Route::get('/products/{product}', [CatalogController::class, 'show']);
+    Route::get('/org-reports', [OrgReportController::class, 'index']);
+    Route::get('/org-reports/{orgReport}', [OrgReportController::class, 'show']);
+    Route::get('/org-reports/{orgReport}/versions', [OrgReportController::class, 'versions']);
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/organizations/{organization}/products', [CatalogController::class, 'managed']);
+    Route::post('/organizations/{organization}/products', [CatalogController::class, 'store']);
+    Route::patch('/products/{product}', [CatalogController::class, 'update']);
+    Route::delete('/products/{product}', [CatalogController::class, 'destroy']);
+    Route::post('/products/{product}/variants', [CatalogController::class, 'addVariant']);
+    Route::patch('/variants/{variant}', [CatalogController::class, 'updateVariant']);
+    Route::delete('/variants/{variant}', [CatalogController::class, 'destroyVariant']);
+    Route::get('/organizations/{organization}/shipping-rates', [SellerController::class, 'rates']);
+    Route::post('/organizations/{organization}/shipping-rates', [SellerController::class, 'addRate']);
+    Route::patch('/shipping-rates/{shippingRate}', [SellerController::class, 'updateRate']);
+    Route::get('/organizations/{organization}/merchandise-cash', [SellerController::class, 'cash']);
+    Route::post('/organizations/{organization}/merchandise-cash', [SellerController::class, 'openCash']);
+
+    Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:registrations');
+    Route::get('/me/orders', [OrderController::class, 'mine']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+    Route::post('/orders/{order}/late-payment', [OrderController::class, 'latePayment'])->middleware('throttle:uploads');
+    Route::post('/payments/{payment}/confirm-late', [OrderController::class, 'confirmLate']);
+    Route::get('/organizations/{organization}/orders', [OrderController::class, 'sales']);
+    Route::get('/organizations/{organization}/order-refunds', [OrderController::class, 'refunds']);
+    Route::post('/order-refunds/{orderRefund}/record', [OrderController::class, 'recordRefund']);
+    Route::post('/orders/{order}/process', [OrderController::class, 'process']);
+    Route::post('/orders/{order}/complete', [OrderController::class, 'complete']);
+    Route::post('/orders/{order}/cancel-by-seller', [OrderController::class, 'cancelBySeller']);
+    Route::post('/orders/{order}/shipments', [OrderController::class, 'addShipment']);
+    Route::patch('/shipments/{shipment}', [OrderController::class, 'updateShipment']);
+
+    Route::post('/organizations/{organization}/org-reports', [OrgReportController::class, 'draft']);
+    Route::patch('/org-reports/{orgReport}', [OrgReportController::class, 'update']);
+    Route::post('/org-reports/{orgReport}/publish', [OrgReportController::class, 'publish']);
 });

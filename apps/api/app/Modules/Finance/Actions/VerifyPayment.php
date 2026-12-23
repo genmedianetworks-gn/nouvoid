@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Commerce\Actions\OrderPayments;
 use App\Modules\Finance\Dues\Actions\SettleDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
@@ -60,6 +61,7 @@ class VerifyPayment
                 app(SettleDues::class)->verified($invoice, $verifier);
                 app(Subscriptions::class)->activate($invoice, $verifier);
                 app(Placements::class)->paid($invoice);
+                app(OrderPayments::class)->verified($invoice, $verifier);
 
                 return $payment;
             });

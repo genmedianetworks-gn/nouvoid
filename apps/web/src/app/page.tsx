@@ -13,7 +13,9 @@ export default function Page() {
         <Link href="/iuran">Iuran</Link> ·{" "}
         <Link href="/forum">Forum</Link> · <Link href="/listing">Jual-beli</Link> · <Link href="/moderasi">Moderasi</Link> ·{" "}
         <Link href="/paket">Paket mitra</Link> · <Link href="/mitra">Mitra</Link> · <Link href="/mitra-saya">Mitra saya</Link> ·{" "}
-        <Link href="/screening">Screening</Link> · <Link href="/event">Event</Link>
+        <Link href="/screening">Screening</Link> · <Link href="/event">Event</Link> · <Link href="/merchandise">Merchandise</Link> ·{" "}
+        <Link href="/pesanan">Pesanan</Link> · <Link href="/penjual">Penjual</Link> ·{" "}
+        <Link href="/laporan-organisasi">Laporan organisasi</Link> · <Link href="/daftar">Daftar akun</Link>
       </p>
     </main>
   );

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Finance\Actions\RejectPayment;
 use App\Modules\Finance\Actions\SubmitPayment;
 use App\Modules\Finance\Actions\VerifyPayment;
+use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\PaymentStatus;
+use App\Modules\Finance\InvoiceAccess;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Payment;
 use App\Modules\Finance\Models\RuleSetting;
@@ -31,13 +33,19 @@ class PaymentController extends Controller
     }
 
     /** Antrean hanya berisi organisasi tempat user memegang izin verifikasi hari ini. */
-    public function pending(Request $request, EffectivePermissions $permissions): JsonResponse
+    public function pending(Request $request, EffectivePermissions $permissions, InvoiceAccess $access): JsonResponse
     {
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
         $user = $request->user();
         $organizations = $permissions->ownOrganizationIds($user, Permission::VerifyPayments);
 
-        $page = Payment::query()->where('status', PaymentStatus::Pending)
+        // Bukti pesanan memuat data pembeli: hanya untuk yang memang boleh memeriksanya.
+        $hidden = Payment::query()->where('status', PaymentStatus::Pending)
+            ->whereHas('invoice', fn ($q) => $q->whereIn('organization_id', $organizations)->where('purpose', InvoicePurpose::Order))
+            ->with('invoice.organization', 'invoice.payerUser')->get()
+            ->reject(fn (Payment $payment) => $access->isVerifier($user, $payment->invoice))->pluck('id');
+
+        $page = Payment::query()->where('status', PaymentStatus::Pending)->whereNotIn('id', $hidden)
             ->whereHas('invoice', fn ($q) => $q->whereIn('organization_id', $organizations))
             ->with(['invoice.organization', 'invoice.payerOrganization', 'invoice.payerMember', 'invoice.payerUser'])
             ->orderBy('id')->paginate(20);

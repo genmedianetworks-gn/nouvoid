@@ -28,4 +28,5 @@ enum Permission: string
     case PartnerLocalInput = 'partners.local_input';
     case RevokePartners = 'partners.revoke';
     case ManageEvents = 'events.manage';
+    case SellMerchandise = 'merchandise.sell';
 }

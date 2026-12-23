@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
+use App\Modules\Commerce\Actions\OrderPayments;
 use App\Modules\Finance\Dues\Actions\SettleDues;
 use App\Modules\Finance\Enums\PaymentStatus;
 use App\Modules\Finance\Models\Payment;
@@ -25,6 +26,7 @@ class RejectPayment
             ]);
             AuditLog::record($verifier, 'payment.rejected', $payment, $invoice->organization_id, $before);
             app(SettleDues::class)->rejected($invoice);
+            app(OrderPayments::class)->rejected($invoice);
 
             return $payment;
         });

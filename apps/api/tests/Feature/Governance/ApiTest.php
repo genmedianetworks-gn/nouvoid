@@ -191,11 +191,14 @@ class ApiTest extends GovernanceTestCase
         $this->artisan('governance:set-national-term', ['term' => $this->term($this->chapterA)->id, '--ends-on' => '2030-01-01'])->assertFailed();
     }
 
-    public function test_any_signed_in_account_sees_the_active_board_without_personal_data(): void
+    public function test_members_see_the_active_board_without_personal_data(): void
     {
         $head = $this->officer($this->chapterA, 'ketua_chapter');
-        $visitor = User::factory()->create();
+        $visitor = $this->member($this->chapterB)->user;
         $url = "/api/v1/organizations/{$this->chapterA->id}/board";
+
+        // Akun publik yang bukan anggota tidak melihat susunan pengurus.
+        $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
 
         $response = $this->actingAs($visitor)->getJson($url)->assertOk()->assertJsonCount(1, 'data.assignments');
         $this->assertSame(

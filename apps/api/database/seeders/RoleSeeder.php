@@ -40,7 +40,7 @@ class RoleSeeder extends Seeder
 
     private function roles(): array
     {
-        $treasurer = [[Permission::VerifyPayments, self::OWN], [Permission::RecordCash, self::OWN]];
+        $treasurer = [[Permission::VerifyPayments, self::OWN], [Permission::RecordCash, self::OWN], [Permission::SellMerchandise, self::OWN]];
         $decide = [Permission::DecideMemberRegistrations, self::OWN];
         $moderateAll = [Permission::ModerateContent, [self::OWN, self::DESCENDANT]];
         $moderate = [Permission::ModerateContent, self::OWN];
@@ -59,6 +59,7 @@ class RoleSeeder extends Seeder
                 [Permission::ModerateChapterRegistrations, self::OWN],
                 [Permission::ManageDues, self::OWN],
                 [Permission::ManageEvents, self::OWN],
+                [Permission::SellMerchandise, self::OWN],
                 [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
                 $moderateAll, $categories,
             ], ['head' => true]],
@@ -80,6 +81,7 @@ class RoleSeeder extends Seeder
                 [Permission::ScreenChapterRegistrations, self::OWN],
                 [Permission::PartnerLocalInput, self::OWN],
                 [Permission::ManageEvents, self::OWN],
+                [Permission::SellMerchandise, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [
@@ -92,6 +94,7 @@ class RoleSeeder extends Seeder
                 [Permission::ViewStatusReason, self::OWN],
                 [Permission::PayOrgBills, self::OWN],
                 [Permission::ManageEvents, self::OWN],
+                [Permission::SellMerchandise, self::OWN],
                 $decide,
                 [Permission::ViewMembers, self::OWN],
                 $moderate, $categories,
