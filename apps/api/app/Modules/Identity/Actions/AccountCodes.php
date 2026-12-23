@@ -43,6 +43,16 @@ class AccountCodes
         }
     }
 
+    public function sendDeletionCode(User $user): void
+    {
+        $this->send(Str::lower($user->email), 'hapus', false);
+    }
+
+    public function confirmDeletion(User $user, string $code): void
+    {
+        $this->redeem(Str::lower($user->email), 'hapus', $code, fn (): User => $user);
+    }
+
     /** Akun baru dibuat di sini, setelah kode benar. */
     public function verify(string $email, string $code): User
     {

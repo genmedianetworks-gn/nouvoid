@@ -4,6 +4,9 @@ return [
     // DSN proyek Sentry; kosong = pemantauan error tidak aktif.
     'sentry_dsn' => env('SENTRY_DSN'),
 
+    // Tanggal WIB (YYYY-MM-DD) tagihan pertama boleh terbit; kosong = sudah terbuka.
+    'billing_opens_on' => env('BILLING_OPENS_ON'),
+
     // true di server: health check gagal bila scheduler tidak berdetak.
     'require_scheduler' => (bool) env('HEALTH_REQUIRE_SCHEDULER', env('APP_ENV') === 'production'),
 

@@ -32,6 +32,8 @@ final class ScheduledJobs
             'partners:evaluate-ratings' => ['40 1 * * *', 1560],
             'sanctum:prune-expired --hours=24' => ['50 1 * * *', 1560],
             'ops:prune-personal-data' => ['0 2 * * *', 1560],
+            // Sesudah cadangan malam, supaya keadaan sebelum penghapusan masih ada.
+            'accounts:delete-due' => ['15 3 * * *', 1560],
             'ops:backup' => ['30 2 * * *', 1440],
         ];
     }

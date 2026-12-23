@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Middleware\BlockPendingDeletion;
 use App\Http\Middleware\HumanForm;
 use App\Modules\Commerce\Http\CatalogController;
 use App\Modules\Commerce\Http\OrderController;
@@ -56,6 +57,7 @@ use App\Modules\Governance\Http\PositionController;
 use App\Modules\Governance\Http\RoleController;
 use App\Modules\Governance\Http\TermController;
 use App\Modules\Identity\Http\AccountController;
+use App\Modules\Identity\Http\AccountDeletionController;
 use App\Modules\Identity\Http\AuthController;
 use App\Modules\Membership\Http\ChapterRegistrationController;
 use App\Modules\Membership\Http\MemberDirectoryController;
@@ -127,7 +129,11 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/documents/{document}/url', [DocumentController::class, 'url'])->whereNumber('document');
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', BlockPendingDeletion::class])->group(function () {
+    Route::get('/me/deletion', [AccountDeletionController::class, 'show']);
+    Route::post('/me/deletion/code', [AccountDeletionController::class, 'code'])->middleware('throttle:password');
+    Route::post('/me/deletion', [AccountDeletionController::class, 'store'])->middleware('throttle:password');
+    Route::delete('/me/deletion', [AccountDeletionController::class, 'destroy']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/auth/logout-all', [AuthController::class, 'logoutAll'])->middleware('throttle:password');
     Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:password');

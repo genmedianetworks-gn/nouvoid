@@ -20,11 +20,12 @@ class AccountMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
     {
         $text = match (true) {
             $this->code === null => 'Email ini sudah punya akun. Silakan masuk, atau pakai menu lupa password.',
+            $this->purpose === 'hapus' => "Kode untuk menghapus akun: {$this->code}",
             $this->purpose === 'reset' => "Kode untuk mengganti password: {$this->code}",
             default => "Kode pendaftaran akun: {$this->code}",
         };
 
-        return $this->subject('Yamaha Nouvo Indonesia')
+        return $this->subject('Nouvo Indonesia')
             ->html('<p>'.e($text).'</p><p>Abaikan email ini bila bukan Anda yang meminta.</p>');
     }
 }

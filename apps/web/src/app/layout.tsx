@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Yamaha Nouvo Indonesia",
-  description: "Portal Yamaha Nouvo Indonesia",
+  title: "Nouvo Indonesia",
+  description: "Portal Nouvo Indonesia",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

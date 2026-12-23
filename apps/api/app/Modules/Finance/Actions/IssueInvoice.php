@@ -12,6 +12,7 @@ use App\Modules\Finance\Models\RuleSetting;
 use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Organization\Models\Organization;
+use App\Support\BillingGate;
 use App\Support\DomainError;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -50,6 +51,7 @@ class IssueInvoice
             return $existing;
         }
 
+        BillingGate::assertOpen();
         $this->checkParties($recipient, $payer, $purpose);
 
         try {

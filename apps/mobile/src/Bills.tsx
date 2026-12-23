@@ -29,7 +29,8 @@ export function MyBills({
   const load = useCallback(() => {
     setError(null);
     api<Page<Invoice>>(path, { token }).then(
-      ({ data }) => setBills(data),
+      // Tagihan mitra (pembelian digital) tidak ditampilkan di aplikasi, lihat aturan toko.
+      ({ data }) => setBills(data.filter((bill) => !bill.purpose.endsWith('_mitra'))),
       (e: ApiError) => setError(e.message),
     );
   }, [token, path]);

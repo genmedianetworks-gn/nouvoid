@@ -113,6 +113,21 @@ class MediaStorage
         return $orphans->count();
     }
 
+    /** Foto unggahan pribadi (thread, komentar, listing, belum dipakai). Yang dilaporkan tetap disimpan sebagai bukti moderasi. */
+    public function removeCommunityUploads(User $user): void
+    {
+        $media = Media::query()->where('uploader_id', $user->id)
+            ->where(fn ($q) => $q->whereNull('owner_type')->orWhereIn('owner_type', ['thread', 'post', 'listing']))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('content_reports')
+                ->whereRaw("content_reports.target_snapshot->'media_ids' @> to_jsonb(media.id)"))
+            ->get();
+
+        foreach ($media as $item) {
+            $this->disk()->delete(array_column($item->variants, 'path'));
+            $item->delete();
+        }
+    }
+
     private function disk(): Filesystem
     {
         return Storage::disk(config('filesystems.media_disk'));

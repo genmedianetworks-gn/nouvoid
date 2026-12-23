@@ -11,7 +11,7 @@ class NationalOrganizationSeeder extends Seeder
     {
         Organization::query()->firstOrCreate(
             ['type' => 'nasional'],
-            ['name' => 'Yamaha Nouvo Indonesia', 'status' => 'aktif'],
+            ['name' => 'Nouvo Indonesia', 'status' => 'aktif'],
         );
     }
 }

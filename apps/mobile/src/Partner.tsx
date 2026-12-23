@@ -3,12 +3,11 @@ import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import { api, type Page } from './api';
 import { pickPhoto, uploadPhoto } from './community';
-import { rupiah } from './finance';
 import { Failed, useData, useSend } from './Forum';
-import { DOCUMENT_TYPES, type PackageOption, type Partner, type Review, type Stats } from './partners';
-import { newKey } from './registration-types';
+import { DOCUMENT_TYPES, type Partner, type Review, type Stats } from './partners';
 import { Button, Card, styles } from './ui';
 
+// Pembelian paket sengaja tidak ada di aplikasi (aturan toko); hanya lewat web.
 export function MyPartners({ token }: { token: string }) {
   const list = useData<{ data: Partner[] }>('/me/partners', token);
 
@@ -103,12 +102,6 @@ function Profile({ token, partner, changed }: { token: string; partner: Partner;
           {partner.reminder_due ? ` (kurang dari ${partner.reminder_due} hari)` : ''}
         </Text>
       )}
-      {partner.pending && (
-        <Text style={styles.text}>
-          Pengajuan {partner.pending.package.name}: {partner.pending.status} · {rupiah(partner.pending.amount_due)}. Bayar lewat
-          bagian Tagihan saya.
-        </Text>
-      )}
       {partner.status !== 'lolos' &&
         DOCUMENT_TYPES[partner.kind].map((type) => (
           <Button
@@ -119,42 +112,9 @@ function Profile({ token, partner, changed }: { token: string; partner: Partner;
           />
         ))}
       {error && <Failed message={error} />}
-      {(partner.can.subscribe || partner.can.renew) && <Choose token={token} partner={partner} changed={changed} />}
       <Reviews token={token} id={partner.id} status={partner.status} />
       {partner.features.stats_level && <Statistics token={token} id={partner.id} />}
     </View>
-  );
-}
-
-function Choose({ token, partner, changed }: { token: string; partner: Partner; changed: () => void }) {
-  const packages = useData<{ data: PackageOption[] }>('/partner-packages', token);
-  const { busy, error, run } = useSend();
-
-  async function choose(code: string) {
-    const done = await run(() =>
-      api(`/me/partners/${partner.id}/subscriptions`, {
-        method: 'POST',
-        token,
-        body: { package_code: code, terms_accepted: true },
-        idempotencyKey: newKey(),
-      }),
-    );
-    if (done) changed();
-  }
-
-  return (
-    <>
-      <Text style={styles.muted}>Dengan memilih paket, Anda menyetujui aturan mitra.</Text>
-      {packages.data?.data.map((item) => (
-        <Button
-          key={item.code}
-          label={`${item.name}: ${rupiah(item.price_yearly)}/tahun (${rupiah(item.price_monthly_equivalent)}/bulan)`}
-          disabled={busy}
-          onPress={() => choose(item.code)}
-        />
-      ))}
-      {error && <Failed message={error} />}
-    </>
   );
 }
 

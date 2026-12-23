@@ -11,6 +11,7 @@ use App\Modules\Governance\Models\AuditLog;
 use App\Modules\Membership\Enums\MemberType;
 use App\Modules\Membership\Models\MemberRegistration;
 use App\Modules\Organization\Models\Organization;
+use App\Support\BillingGate;
 use App\Support\DomainError;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,8 @@ class ApplyMember
                 return $replay;
             }
 
+            // Tarif kosong berarti gratis, jadi gerbang diperiksa sebelum tarif dibaca.
+            BillingGate::assertOpen();
             if ($user->memberProfile()->exists()) {
                 throw new DomainError('already_member', 'Akun ini sudah tercatat sebagai anggota.', 409);
             }

@@ -21,7 +21,6 @@ export type Review = { id: number; rating: number; body: string; author: { name:
 
 export type Stats = { totals: { profile_views: string; listing_views: string; whatsapp_clicks: string } };
 
-export type PackageOption = { code: string; name: string; price_yearly: number; price_monthly_equivalent: number };
 
 export const DOCUMENT_TYPES = {
   bengkel: ['ktp', 'tampak_depan', 'area_kerja', 'papan_nama'],

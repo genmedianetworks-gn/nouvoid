@@ -2,6 +2,7 @@
 
 namespace App\Modules\Community\Models;
 
+use App\Models\User;
 use App\Modules\Partners\Models\Partner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +57,8 @@ class Listing extends Content
 
     public function scopeOnSale(Builder $query): void
     {
-        $query->where('status', 'aktif')->where('expires_at', '>', now())->whereNull('hidden_at');
+        $query->where('status', 'aktif')->where('expires_at', '>', now())->whereNull('hidden_at')
+            // Disembunyikan selama penjualnya menunggu penghapusan akun.
+            ->whereNotIn('seller_user_id', User::query()->select('id')->whereNotNull('deletion_scheduled_for'));
     }
 }

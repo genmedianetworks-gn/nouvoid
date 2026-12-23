@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Dues\Console;
 
 use App\Modules\Finance\Dues\Actions\GenerateDues;
+use App\Support\BillingGate;
 use Illuminate\Console\Command;
 
 class GenerateDuesCommand extends Command
@@ -13,6 +14,12 @@ class GenerateDuesCommand extends Command
 
     public function handle(GenerateDues $dues): int
     {
+        if ($closed = BillingGate::closedMessage()) {
+            $this->info($closed);
+
+            return self::SUCCESS;
+        }
+
         foreach (GenerateDues::TYPES as $type) {
             $result = $dues->handle($type);
             $this->info("{$type} {$result['period']}: {$result['created']} tagihan dibuat.");

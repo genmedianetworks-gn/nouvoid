@@ -23,7 +23,7 @@ class SeederTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $this->assertSame('Yamaha Nouvo Indonesia', Organization::where('type', 'nasional')->sole()->name);
+        $this->assertSame('Nouvo Indonesia', Organization::where('type', 'nasional')->sole()->name);
     }
 
     public function test_demo_data_is_local_only(): void
