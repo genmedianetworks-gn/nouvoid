@@ -11,6 +11,7 @@ import {
   type Profile,
 } from "@/lib/api";
 import { setToken, useToken } from "./session";
+import { AccountSecurity } from "./security";
 import { useLoad, type Load } from "./use-load";
 import styles from "./proof.module.css";
 
@@ -142,6 +143,7 @@ function Account({ token, onExpired }: { token: string; onExpired: () => void })
           Keluar
         </button>
       </Card>
+      <AccountSecurity token={token} />
       <Card title="Profil saya">
         <Loaded {...me}>
           {({ data }) =>

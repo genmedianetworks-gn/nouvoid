@@ -66,7 +66,7 @@ abstract class EventTestCase extends CashTestCase
     protected function rsvp(int $event, string $phone = '081200000001', string $name = 'Budi Santoso Contoh', ?string $key = null): TestResponse
     {
         return $this->guest('POST', "/public/events/{$event}/registrations",
-            ['name' => $name, 'phone' => $phone, 'consent' => true], ['Idempotency-Key' => $key ?? "rsvp-{$event}-{$this->guest}"]);
+            ['name' => $name, 'phone' => $phone, 'consent' => true, 'form_ms' => 5000], ['Idempotency-Key' => $key ?? "rsvp-{$event}-{$this->guest}"]);
     }
 
     protected function checkIn(int $event, array $data, ?User $by = null): TestResponse

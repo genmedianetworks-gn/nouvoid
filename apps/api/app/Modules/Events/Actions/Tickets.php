@@ -140,11 +140,14 @@ class Tickets
         });
     }
 
-    public function releaseExpired(?int $eventId = null): int
+    public function releaseExpired(?int $eventId = null, ?int $buyerUserId = null): int
     {
         return EventRegistration::query()->where('status', 'menunggu_bayar')->where('hold_expires_at', '<=', now())
-            ->when($eventId, fn ($q) => $q->where('event_id', $eventId))->orderBy('id')->pluck('id')
-            ->filter(fn (int $id) => $this->release($id))->count();
+            ->when($eventId, fn ($q) => $q->where('event_id', $eventId))
+            ->when($buyerUserId !== null, fn ($q) => $q->where('buyer_user_id', $buyerUserId))
+            ->orderBy('id')->pluck('id')
+            // Satu tahanan yang gagal dilepas tidak boleh menahan yang lain; dicoba lagi pada putaran berikut.
+            ->filter(fn (int $id) => rescue(fn () => $this->release($id), false))->count();
     }
 
     /** Tahanan paket yang lewat batas dan memegang varian ini, di event mana pun. */

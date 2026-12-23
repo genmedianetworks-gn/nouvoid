@@ -240,8 +240,14 @@ class Subscriptions
             if ($subscription->invoice->due_at->isPast() && ! $subscription->invoice->hasPendingPayment()
                 && $subscription->invoice->status === InvoiceStatus::Issued) {
                 DB::transaction(function () use ($subscription) {
-                    $this->invoices->cancel($subscription->invoice);
-                    $subscription->update(['status' => 'batal']);
+                    // Dibaca ulang di bawah kunci: verifikasi bisa selesai sejak daftar ini diambil.
+                    $invoice = Invoice::query()->lockForUpdate()->findOrFail($subscription->invoice_id);
+                    Partner::query()->lockForUpdate()->findOrFail($subscription->partner_id);
+                    $current = PartnerSubscription::query()->lockForUpdate()->findOrFail($subscription->id);
+                    if ($current->status === 'menunggu_bayar' && $invoice->status === InvoiceStatus::Issued && ! $invoice->hasPendingPayment()) {
+                        $this->invoices->cancel($invoice);
+                        $current->update(['status' => 'batal']);
+                    }
                 });
             }
         }

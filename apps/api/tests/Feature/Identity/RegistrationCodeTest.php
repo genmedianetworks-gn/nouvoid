@@ -13,7 +13,7 @@ class RegistrationCodeTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ACCOUNT = ['name' => 'Akun Contoh', 'email' => 'Baru@example.test', 'password' => 'rahasia-uji-123', 'privacy_accepted' => true];
+    private const ACCOUNT = ['name' => 'Akun Contoh', 'email' => 'Baru@example.test', 'password' => 'rahasia-uji-123', 'privacy_accepted' => true, 'form_ms' => 5000];
 
     protected function setUp(): void
     {
@@ -24,7 +24,7 @@ class RegistrationCodeTest extends TestCase
 
     private function lastCode(): ?string
     {
-        return Mail::sent(AccountMail::class)->last()?->code;
+        return Mail::queued(AccountMail::class)->last()?->code;
     }
 
     private function verifyCode(string $code, string $email = 'baru@example.test')
@@ -73,7 +73,7 @@ class RegistrationCodeTest extends TestCase
 
         // Kirim ulang dalam semenit diabaikan.
         $this->postJson('/api/v1/auth/register', self::ACCOUNT)->assertStatus(202);
-        Mail::assertSentCount(1);
+        Mail::assertQueuedCount(1);
         Carbon::setTestNow(now()->addMinutes(2));
         $this->postJson('/api/v1/auth/register', self::ACCOUNT)->assertStatus(202);
         Carbon::setTestNow(now()->addMinutes(16));
@@ -87,7 +87,7 @@ class RegistrationCodeTest extends TestCase
         $user->createToken('lama');
 
         $this->postJson('/api/v1/auth/forgot-password', ['email' => 'tidak-ada@example.test'])->assertStatus(202);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
         $this->postJson('/api/v1/auth/forgot-password', ['email' => 'lama@example.test'])->assertStatus(202);
 
         $this->postJson('/api/v1/auth/reset-password', [

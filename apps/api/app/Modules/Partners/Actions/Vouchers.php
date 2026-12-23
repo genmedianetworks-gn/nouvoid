@@ -25,11 +25,21 @@ class Vouchers
         if (! $partner->benefit('vouchers')) {
             throw new DomainError('package_feature_unavailable', 'Voucher hanya untuk Premium ke atas.', 403);
         }
-        $voucher = Voucher::query()->create(array_intersect_key($data, array_flip(['title', 'terms', 'valid_from', 'valid_until', 'quota']))
-            + ['partner_id' => $partner->id]);
-        AuditLog::record($user, 'partner_voucher.created', $voucher);
 
-        return $voucher->refresh();
+        return DB::transaction(function () use ($user, $partner, $data) {
+            Partner::query()->lockForUpdate()->findOrFail($partner->id);
+            $attributes = array_intersect_key($data, array_flip(['title', 'terms', 'valid_from', 'valid_until', 'quota']))
+                + ['partner_id' => $partner->id];
+            // Kiriman ulang pengajuan yang belum diputus tidak membuat voucher kedua.
+            $same = Voucher::query()->where($attributes)->where('status', 'diajukan')->first();
+            if ($same !== null) {
+                return $same;
+            }
+            $voucher = Voucher::query()->create($attributes);
+            AuditLog::record($user, 'partner_voucher.created', $voucher);
+
+            return $voucher->refresh();
+        });
     }
 
     public function decide(User $reviewer, Voucher $voucher, bool $approve, ?string $reason): Voucher

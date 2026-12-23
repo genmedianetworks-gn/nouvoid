@@ -35,14 +35,14 @@ export function MyExpenses({ token }: { token: string }) {
     async function fetchAll() {
       const [mine, queue] = await Promise.all([
         api<{ data: FinanceOrganization[] }>('/me/finance', { token }),
-        api<{ data: unknown[] }>('/me/approvals', { token }),
+        api<{ data: unknown[]; meta: { total: number } }>('/me/approvals', { token }),
       ]);
       const pages = await Promise.all(
         mine.data.map((row) =>
           api<Page<Expense>>(`/organizations/${row.organization.id}/expenses`, { token }),
         ),
       );
-      setRows({ waiting: queue.data.length, expenses: pages.flatMap((page) => page.data) });
+      setRows({ waiting: queue.meta.total, expenses: pages.flatMap((page) => page.data) });
     }
     fetchAll().catch((e: ApiError) => setError(e.message));
   }, [token]);

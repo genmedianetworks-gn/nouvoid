@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Logging\Redactor;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -54,23 +55,27 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
-            'level' => env('LOG_LEVEL', 'debug'),
+            'level' => env('LOG_LEVEL', 'info'),
             'replace_placeholders' => true,
+            'tap' => [Redactor::class],
         ],
 
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
-            'level' => env('LOG_LEVEL', 'debug'),
+            'level' => env('LOG_LEVEL', 'info'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+            'tap' => [Redactor::class],
+            // Isi LOG_FORMATTER=Monolog\Formatter\JsonFormatter untuk log JSON.
+            'formatter' => env('LOG_FORMATTER'),
         ],
 
         'monthly' => [
@@ -79,6 +84,13 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
             'replace_placeholders' => true,
+        ],
+
+        // Isi email saat MAIL_MAILER=log (development): memuat kode akun, jadi dipisah dari log aplikasi.
+        'mail' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/mail.log'),
+            'level' => 'debug',
         ],
 
         'slack' => [
@@ -106,6 +118,7 @@ return [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
+            'tap' => [Redactor::class],
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
@@ -132,6 +145,7 @@ return [
         ],
 
         'emergency' => [
+            'tap' => [Redactor::class],
             'path' => storage_path('logs/laravel.log'),
         ],
 

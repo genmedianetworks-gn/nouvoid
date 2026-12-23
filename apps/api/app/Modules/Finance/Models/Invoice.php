@@ -56,8 +56,18 @@ class Invoice extends Model
         return $this->amount - $this->paid_amount;
     }
 
+    /** Dipakai daftar untuk memuat sekali; keputusan tetap membaca database. */
+    public function pendingPayments(): HasMany
+    {
+        return $this->payments()->where('status', PaymentStatus::Pending);
+    }
+
     public function hasPendingPayment(): bool
     {
+        if ($this->relationLoaded('pendingPayments')) {
+            return $this->getRelation('pendingPayments')->isNotEmpty();
+        }
+
         return $this->payments()->where('status', PaymentStatus::Pending)->exists();
     }
 

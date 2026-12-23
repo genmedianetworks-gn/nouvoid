@@ -3,6 +3,7 @@
 namespace App\Modules\Governance\Models;
 
 use App\Models\User;
+use App\Modules\Events\Names;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,8 +26,29 @@ class AuditLog extends Model
             'subject_type' => $subject->getTable(),
             'subject_id' => $subject->getKey(),
             'organization_id' => $organizationId,
-            'before' => $before,
-            'after' => $subject->attributesToArray(),
+            'before' => $before === null ? null : self::masked($before),
+            'after' => self::masked($subject->attributesToArray()),
         ]);
+    }
+
+    /**
+     * Tabel ini hanya bertambah, jadi nomor rekening dan data kontak disamarkan sebelum disimpan.
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    private static function masked(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            $data[$key] = match (true) {
+                is_array($value) => self::masked($value),
+                ! is_string($value) || $value === '' => $value,
+                $key === 'account_number' => '****'.mb_substr($value, -4),
+                $key === 'sponsor_email' => mb_substr($value, 0, 1).'***'.strstr($value, '@'),
+                $key === 'donor_name' => Names::mask($value),
+                default => $value,
+            };
+        }
+
+        return $data;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Modules\Finance\Models\RuleSetting;
+use App\Modules\Finance\ProofStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,12 +27,17 @@ final class PrivateFiles
 
         $disk = config('filesystems.documents_disk');
         $path = $folder.'/'.now()->format('Y/m').'/'.Str::uuid().'.'.self::TYPES[$mime];
-        if (! Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))) {
+        // Gambar ditulis ulang supaya EXIF (lokasi, perangkat) tidak ikut tersimpan; sidik tetap dari kiriman asli.
+        $clean = $mime === 'application/pdf' ? null : app(ProofStorage::class)->prepare($file)['contents'];
+        $stored = $clean === null
+            ? Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))
+            : Storage::disk($disk)->put($path, $clean);
+        if (! $stored) {
             throw new RuntimeException('Berkas gagal disimpan.');
         }
 
         return [
-            'disk' => $disk, 'path' => $path, 'mime' => $mime, 'size_bytes' => $file->getSize(),
+            'disk' => $disk, 'path' => $path, 'mime' => $mime, 'size_bytes' => $clean === null ? $file->getSize() : strlen($clean),
             'sha256' => hash_file('sha256', $file->getRealPath()),
         ];
     }

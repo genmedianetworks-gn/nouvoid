@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, useEffect, useRef } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Card } from "../bukti/proof";
 import { setToken, useToken } from "../bukti/session";
@@ -13,6 +13,11 @@ export function CodeFlow({ mode }: { mode: "daftar" | "reset" }) {
   const token = useToken();
   const [email, setEmail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Diisi di browser saja: jam tidak boleh dibaca saat halaman dirender lebih dulu di server.
+  const opened = useRef(0);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const title = mode === "daftar" ? "Buat akun" : "Lupa password";
 
@@ -35,7 +40,14 @@ export function CodeFlow({ mode }: { mode: "daftar" | "reset" }) {
       method: "POST",
       body:
         mode === "daftar"
-          ? { name: form.get("name"), email: address, password: form.get("password"), privacy_accepted: form.get("privacy_accepted") === "on" }
+          ? {
+              name: form.get("name"),
+              email: address,
+              password: form.get("password"),
+              privacy_accepted: form.get("privacy_accepted") === "on",
+              website: form.get("website"),
+              form_ms: Date.now() - opened.current,
+            }
           : { email: address },
     });
     setEmail(address);
@@ -65,6 +77,8 @@ export function CodeFlow({ mode }: { mode: "daftar" | "reset" }) {
                 <input name="name" maxLength={100} autoComplete="name" required />
               </label>
             )}
+            {/* Kolom jebakan untuk bot; tidak terlihat dan tidak dibaca pembaca layar. */}
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" hidden />
             <label>
               Email
               <input name="email" type="email" autoComplete="email" required />

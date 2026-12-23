@@ -14,6 +14,7 @@ export function AccountForms({ onToken }: { onToken: (token: string) => void }) 
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [opened] = useState(() => Date.now());
   const { busy, error, run } = useSend();
 
   const open = (next: 'daftar' | 'reset') => {
@@ -26,7 +27,7 @@ export function AccountForms({ onToken }: { onToken: (token: string) => void }) 
     run(async () => {
       await api(mode === 'daftar' ? '/auth/register' : '/auth/forgot-password', {
         method: 'POST',
-        body: mode === 'daftar' ? { name, email: email.trim(), password, privacy_accepted: agreed } : { email: email.trim() },
+        body: mode === 'daftar' ? { name, email: email.trim(), password, privacy_accepted: agreed, form_ms: Date.now() - opened } : { email: email.trim() },
       });
       setSent(true);
     });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use RuntimeException;
@@ -9,13 +10,16 @@ use Tests\TestCase;
 
 class HealthTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_health_is_ok_with_real_postgresql_and_redis(): void
     {
+        config(['ops.require_scheduler' => false]);
         $this->getJson('/api/v1/health')
             ->assertOk()
             ->assertExactJson([
                 'status' => 'ok',
-                'checks' => ['database' => 'ok', 'redis' => 'ok'],
+                'checks' => ['database' => 'ok', 'redis' => 'ok', 'queue' => 'ok', 'storage' => 'ok', 'scheduler' => 'fail'],
             ]);
     }
 
@@ -28,7 +32,7 @@ class HealthTest extends TestCase
             ->assertStatus(503)
             ->assertExactJson([
                 'status' => 'fail',
-                'checks' => ['database' => 'fail', 'redis' => 'fail'],
+                'checks' => ['database' => 'fail', 'redis' => 'fail', 'queue' => 'fail', 'storage' => 'ok', 'scheduler' => 'fail'],
             ]);
 
         $this->assertStringNotContainsString('rahasia', $response->getContent());

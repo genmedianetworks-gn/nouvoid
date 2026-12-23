@@ -14,17 +14,19 @@ export function Approvals() {
 
 function Queue({ token }: { token: string }) {
   const [version, setVersion] = useState(0);
-  const queue = useLoad(`approvals-${version}`, () =>
-    api<{ data: QueueRequest[] }>("/me/approvals", { token }),
+  const [page, setPage] = useState(1);
+  const queue = useLoad(`approvals-${version}-${page}`, () =>
+    api<{ data: QueueRequest[]; meta: { current_page: number; last_page: number } }>(`/me/approvals?page=${page}`, { token }),
   );
 
   return (
     <Card title="Menunggu suara saya">
       <Loaded {...queue}>
-        {({ data }) =>
-          data.length === 0 ? (
+        {({ data, meta }) =>
+          data.length === 0 && meta.current_page === 1 ? (
             <p>Tidak ada yang menunggu suara Anda.</p>
           ) : (
+            <>
             <ul className={styles.list}>
               {data.map((item) => (
                 <li key={`${item.kind}-${item.id}`}>
@@ -47,6 +49,18 @@ function Queue({ token }: { token: string }) {
                 </li>
               ))}
             </ul>
+            {meta.last_page > 1 && (
+              <p className={styles.muted}>
+                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                  Sebelumnya
+                </button>{" "}
+                Halaman {meta.current_page} dari {meta.last_page}{" "}
+                <button type="button" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>
+                  Berikutnya
+                </button>
+              </p>
+            )}
+            </>
           )
         }
       </Loaded>

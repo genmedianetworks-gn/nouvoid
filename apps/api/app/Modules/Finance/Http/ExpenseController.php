@@ -85,17 +85,28 @@ class ExpenseController extends RequestController
     public function queue(Request $request): JsonResponse
     {
         $user = $request->user();
-        $items = collect(['expense' => Expense::class, 'reversal' => LedgerReversal::class])->flatMap(
-            fn (string $model, string $kind) => $model::query()->where('status', 'diajukan')
-                ->whereHas('approvals', fn ($q) => $q->where('user_id', $user->id)->whereNull('decision')->whereNull('excused_at'))
-                ->orderBy('id')->get()
-                ->map(fn (Votable $subject) => ['kind' => $kind] + ($kind === 'expense'
-                    ? $this->resource->expense($subject, $user)
-                    : $this->resource->reversal($subject, $user)))
-                ->filter(fn (array $item) => $item['can_vote'])
-        )->values();
+        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
+        $waiting = fn (string $model) => $model::query()->where('status', 'diajukan')
+            ->where(fn ($q) => $q->where('requires_unanimous', true)->orWhere('voting_deadline_at', '>', now()))
+            ->whereHas('approvals', fn ($q) => $q->where('user_id', $user->id)->whereNull('decision')->whereNull('excused_at'));
 
-        return response()->json(['data' => $items]);
+        // Halaman disusun dari nomor saja; hanya isi halaman ini yang dimuat lengkap.
+        $page = $waiting(Expense::class)->toBase()->selectRaw("'expense' as kind, id")
+            ->unionAll($waiting(LedgerReversal::class)->toBase()->selectRaw("'reversal' as kind, id"))
+            ->orderBy('kind')->orderBy('id')->paginate(20);
+        $ids = collect($page->items())->groupBy('kind')->map(fn ($rows) => $rows->pluck('id'));
+        $expenses = Expense::query()->with(['organization', 'account', 'submitter', 'approvals.memberProfile'])->findMany($ids->get('expense', []))->keyBy('id');
+        $reversals = LedgerReversal::query()->with(['organization', 'entry', 'submitter', 'approvals.memberProfile'])->findMany($ids->get('reversal', []))->keyBy('id');
+
+        $items = collect($page->items())->map(fn (object $row) => ['kind' => $row->kind] + ($row->kind === 'expense'
+            ? $this->resource->expense($expenses[$row->id], $user)
+            : $this->resource->reversal($reversals[$row->id], $user)))
+            ->filter(fn (array $item) => $item['can_vote'])->values();
+
+        return response()->json([
+            'data' => $items,
+            'meta' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
+        ]);
     }
 
     private function paymentRules(): array

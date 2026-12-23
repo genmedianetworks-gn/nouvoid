@@ -39,10 +39,18 @@ use App\Modules\Organization\Policies\OrgUnitPolicy;
 use App\Modules\Partners\Console\ComputeResponseMetrics;
 use App\Modules\Partners\Console\EvaluatePartners;
 use App\Modules\Partners\Console\EvaluateRatings;
+use App\Support\Memo;
+use App\Support\ProductionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Console\ServeCommand;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -55,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(Memo::class);
     }
 
     /**
@@ -63,6 +71,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Ingatan izin berlaku sampai ada yang menulis ke database.
+        DB::listen(function (QueryExecuted $query) {
+            // Query lambat dicatat tanpa nilai yang diikat.
+            if ($query->time > config('database.slow_query_ms')) {
+                Log::warning('query lambat', ['ms' => (int) $query->time, 'sql' => $query->sql]);
+            }
+            if (preg_match('/^\s*(select|explain)\b/i', $query->sql) !== 1) {
+                $this->app->make(Memo::class)->flush();
+            }
+        });
+        Event::listen(TransactionRolledBack::class, fn () => $this->app->make(Memo::class)->flush());
+
+        ProductionGuard::check($this->app->environment(), (bool) config('app.debug'), config('mail.default'));
+        if (config('app.trusted_proxies') !== []) {
+            TrustProxies::at(config('app.trusted_proxies'));
+        }
+
         Gate::policy(MemberProfile::class, MemberProfilePolicy::class);
         Gate::policy(Motorcycle::class, MotorcyclePolicy::class);
         Gate::policy(Organization::class, OrganizationPolicy::class);
@@ -76,7 +101,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport', 'product', 'variant', 'shippingRate', 'order', 'shipment', 'orderRefund', 'tier', 'sponsorship', 'agreement', 'deliverable', 'publicProof', 'paidRequest', 'ticketType', 'eventRefund'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport', 'product', 'variant', 'shippingRate', 'order', 'shipment', 'orderRefund', 'tier', 'sponsorship', 'agreement', 'deliverable', 'publicProof', 'paidRequest', 'ticketType', 'eventRefund', 'decision', 'appeal', 'document', 'election', 'candidate', 'prize', 'draw'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
@@ -105,11 +130,35 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by('akun-email:'.Str::lower(is_string($email) ? $email : '')),
             ];
         });
+        // Batas umum: baca lebih longgar daripada ubah. Rute sensitif punya batas tambahan yang lebih ketat.
+        RateLimiter::for('api', function (Request $request) {
+            $who = $request->user()?->id ?? $request->ip();
+
+            return $request->isMethodSafe()
+                ? Limit::perMinute(240)->by('baca:'.$who)
+                : Limit::perMinute(120)->by('ubah:'.$who);
+        });
+        // Keputusan uang dan penautan akun; check-in lebih longgar karena dipindai beruntun di pintu.
+        RateLimiter::for('money', fn (Request $request) => Limit::perMinute(30)->by('uang:'.$request->user()?->id));
+        RateLimiter::for('checkin', fn (Request $request) => Limit::perMinute(90)->by('checkin:'.$request->user()?->id));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(10)->by('akun:'.$request->user()?->id));
         RateLimiter::for('registrations', fn (Request $request) => Limit::perMinute(10)->by('registrasi:'.$request->user()?->id));
         RateLimiter::for('community', fn (Request $request) => Limit::perMinute(20)->by('komunitas:'.$request->user()?->id));
         // Daftar hadir tanpa akun: batas per IP.
-        RateLimiter::for('rsvp', fn (Request $request) => Limit::perMinute(5)->by('rsvp:'.$request->ip()));
+        // Selain per IP, pendaftaran tamu dibatasi per nomor HP dan per event.
+        RateLimiter::for('rsvp', function (Request $request) {
+            $limits = [Limit::perMinute(5)->by('rsvp:'.$request->ip())];
+            if ($request->isMethod('post')) {
+                $phone = $request->input('phone');
+                $digits = preg_replace('/\D+/', '', is_string($phone) ? $phone : '');
+                $event = $request->route('event');
+                $limits[] = Limit::perHour(10)->by('rsvp-hp:'.preg_replace('/^(62|0)/', '', $digits));
+                $limits[] = Limit::perMinute(60)->by('rsvp-event:'.(is_object($event) ? $event->getKey() : $event));
+            }
+
+            return $limits;
+        });
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)->by('sandi:'.$request->user()?->id));
         RateLimiter::for('media', fn (Request $request) => Limit::perMinute(30)->by('media:'.$request->user()?->id));
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }

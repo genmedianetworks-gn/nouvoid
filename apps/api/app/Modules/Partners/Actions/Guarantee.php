@@ -73,6 +73,11 @@ class Guarantee
         }
 
         return DB::transaction(function () use ($treasurer, $claim, $bankReference, $transferredOn) {
+            // Urutan kunci sama dengan verifikasi pembayaran: akun kas dulu, baru mitra.
+            $accounts = $this->paymentEntries($claim->partner)->pluck('financial_account_id')->unique()->values()->all();
+            if ($accounts !== []) {
+                $this->ledger->lock(...$accounts);
+            }
             $partner = Partner::query()->lockForUpdate()->findOrFail($claim->partner_id);
             $claim = GuaranteeClaim::query()->lockForUpdate()->findOrFail($claim->id);
             if ($claim->status !== 'disetujui') {

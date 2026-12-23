@@ -27,8 +27,8 @@ final class ApiErrors
                 429 => [429, 'too_many_requests', 'Terlalu banyak permintaan. Coba lagi nanti.'],
                 default => [$e->getStatusCode(), 'http_error', 'Permintaan gagal.'],
             },
-            // Selain itu biarkan Laravel yang menangani (500; detail hanya saat debug).
-            default => [null, null, null],
+            // Saat debug biarkan Laravel menampilkan detailnya; selain itu jawaban umum tanpa rincian internal.
+            default => config('app.debug') ? [null, null, null] : [500, 'server_error', 'Terjadi kesalahan. Coba lagi nanti.'],
         };
 
         if ($status === null) {

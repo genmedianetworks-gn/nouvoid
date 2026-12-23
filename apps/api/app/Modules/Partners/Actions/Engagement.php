@@ -27,11 +27,19 @@ class Engagement
     /** Kunjungan pemilik sendiri tidak dihitung. */
     public function view(Partner $partner, ?User $user, string $source, ?int $listingId = null): void
     {
-        if ($partner->status !== 'lolos' || $this->access->isOwner($user, $partner)) {
+        if ($partner->status !== 'lolos' || $this->isBot() || $this->access->isOwner($user, $partner)) {
             return;
         }
         DB::table('partner_events')->insert($this->event($partner, $listingId ? 'lihat_listing' : 'lihat_profil', $source)
             + ['listing_id' => $listingId, 'user_id' => $user?->id]);
+    }
+
+    /** Perayap dan skrip tidak dihitung sebagai pengunjung. */
+    private function isBot(): bool
+    {
+        $agent = (string) request()->userAgent();
+
+        return $agent === '' || preg_match('/bot|crawl|spider|slurp|headless|preview|curl|wget|python|httpclient|scrapy/i', $agent) === 1;
     }
 
     /** Server memutuskan klik sah: anggota, satu per hari per mitra, bukan pengurus atau pihak mitra. */

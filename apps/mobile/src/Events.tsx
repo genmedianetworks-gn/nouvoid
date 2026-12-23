@@ -167,6 +167,7 @@ function Guest({ event, changed }: { event: EventDetail; changed: () => void }) 
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState(false);
   const [key, setKey] = useState(newKey);
+  const [opened] = useState(() => Date.now());
   const { busy, error, run } = useSend();
 
   const load = useCallback(async () => {
@@ -182,7 +183,7 @@ function Guest({ event, changed }: { event: EventDetail; changed: () => void }) 
     const done = await run(async () => {
       const { data } = await api<{ data: MyRegistration }>(`/public/events/${event.id}/registrations`, {
         method: 'POST',
-        body: { name, phone, consent },
+        body: { name, phone, consent, form_ms: Date.now() - opened },
         idempotencyKey: key,
       });
       await guestStore.set(event.id, { id: data.id, token: data.token! });

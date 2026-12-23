@@ -74,13 +74,18 @@ class ReceiptController extends Controller
     {
         $request->validate(['image' => ['required', 'file', 'max:'.RuleSetting::int('payment_proof.max_kb')]]);
         $prepared = $this->storage->prepare($request->file('image'));
+        // Kiriman ulang foto yang sama untuk catatan yang sama dijawab dengan bukti yang sudah ada.
+        $existing = CashReceipt::query()->where($subject)->where('sha256', $prepared['sha256'])->first();
+        if ($existing !== null) {
+            return response()->json(['data' => ['id' => $existing->id]]);
+        }
         $path = $this->storage->put($prepared, 'cash-receipts');
 
         try {
             $receipt = DB::transaction(function () use ($request, $subject, $organizationId, $prepared, $path) {
                 $receipt = CashReceipt::query()->create($subject + [
                     'disk' => $this->storage->disk(), 'path' => $path, 'mime' => $prepared['mime'],
-                    'bytes' => strlen($prepared['contents']), 'uploaded_by' => $request->user()->id,
+                    'bytes' => strlen($prepared['contents']), 'sha256' => $prepared['sha256'], 'uploaded_by' => $request->user()->id,
                 ]);
                 AuditLog::record($request->user(), 'receipt.uploaded', $receipt, $organizationId);
 

@@ -26,7 +26,9 @@ class PurgeGuestData extends Command
             $due()->whereIn('id', PrizeDraw::query()->select('winner_registration_id'))->update(['display_name' => Names::PURGED]);
 
             return $due()->update(['guest_name' => null, 'phone' => null, 'phone_hash' => null, 'phone_last4' => null,
-                'recipient_name' => null, 'recipient_phone' => null, 'address' => null, 'purged_at' => now(), 'updated_at' => now()]);
+                'recipient_name' => null, 'recipient_phone' => null, 'address' => null,
+                // Sidik nama+nomor bisa ditebak, jadi ikut dihapus.
+                'request_fingerprint' => str_repeat('0', 64), 'purged_at' => now(), 'updated_at' => now()]);
         });
 
         $this->info("{$count} pendaftaran dibersihkan.");

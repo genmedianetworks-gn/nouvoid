@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode, useRef } from "react";
 import { api } from "@/lib/api";
 import { newKey } from "@/lib/cashbook";
 import { EVENT_STATUS, wib, type EventDetail } from "@/lib/events";
@@ -91,13 +91,21 @@ export function Form({
   button,
   send,
   done,
+  trap,
 }: {
+  /** Formulir publik: ikutkan kolom jebakan bot dan lama pengisian. */
+  trap?: boolean;
   fields: Field[];
   button: string;
   send: (values: Record<string, unknown>, key: string) => Promise<unknown>;
   done: () => void;
 }) {
   const [key, setKey] = useState(newKey);
+  // Diisi di browser saja: jam tidak boleh dibaca saat halaman dirender lebih dulu di server.
+  const opened = useRef(0);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, []);
   const { busy, error, run } = useAction(() => {
     setKey(newKey());
     done();
@@ -114,11 +122,13 @@ export function Form({
         return [field.name, field.type === "number" ? Number(raw) : raw];
       }),
     );
-    run(() => send(values, key));
+    const guard = trap ? { website: String(data.get("website") ?? ""), form_ms: Date.now() - opened.current } : {};
+    run(() => send({ ...values, ...guard }, key));
   }
 
   return (
     <form onSubmit={submit} onChange={() => setKey(newKey())} className={styles.form}>
+      {trap && <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" hidden />}
       {fields.map((field) => (
         <label key={field.name}>
           {field.label}

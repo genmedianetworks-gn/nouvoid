@@ -169,6 +169,7 @@ function Guest({ event, changed }: { event: EventDetail; changed: () => void }) 
         <GuestTicket saved={saved} forget={() => store(null)} />
       ) : event.registration_open ? (
         <Form
+          trap
           button="Saya akan hadir"
           fields={[
             { name: "name", label: "Nama" },

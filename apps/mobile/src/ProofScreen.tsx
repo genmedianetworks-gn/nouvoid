@@ -31,6 +31,7 @@ import { Events } from './Events';
 import { MyPartners, PartnerDirectory } from './Partner';
 import { API_URL, fetchHealth } from './health';
 import { AccountForms } from './AccountForms';
+import { AccountSecurity } from './AccountSecurity';
 import { MyOrders } from './Orders';
 import { MyTickets } from './Tickets';
 import { OrgReports } from './OrgReports';
@@ -256,6 +257,7 @@ function Account({
         </Loaded>
         <Button label="Keluar" onPress={logout} />
       </Card>
+      <AccountSecurity token={token} signOut={signOut} />
       <MyOrders token={token} />
       <MyTickets token={token} />
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />

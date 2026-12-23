@@ -8,6 +8,7 @@ use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
+use App\Support\Memo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,11 @@ class EffectivePermissions
 
     /** @return Collection<int, array{assignment: BoardAssignment, permissions: Collection}> */
     public function grants(User $user): Collection
+    {
+        return app(Memo::class)->get("izin:{$user->getKey()}", fn () => $this->loadGrants($user));
+    }
+
+    private function loadGrants(User $user): Collection
     {
         $assignments = BoardAssignment::query()
             ->effectiveOn(self::today())

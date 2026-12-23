@@ -110,7 +110,7 @@ class AccountCodes
         });
 
         if ($code !== false) {
-            Mail::to($email)->send(new AccountMail($code, $purpose));
+            Mail::to($email)->queue(new AccountMail($code, $purpose));
         }
     }
 

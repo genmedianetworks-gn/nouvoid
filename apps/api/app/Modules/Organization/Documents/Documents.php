@@ -15,6 +15,13 @@ class Documents
     public function create(User $actor, Organization $organization, array $data, UploadedFile $file): OrgDocument
     {
         return DB::transaction(function () use ($actor, $organization, $data, $file) {
+            Organization::query()->lockForUpdate()->findOrFail($organization->id);
+            // Kiriman ulang: draf dengan isi dan keterangan yang sama sudah ada.
+            $same = OrgDocument::query()->where('organization_id', $organization->id)->where('status', 'draf')
+                ->where($data)->where('sha256', hash_file('sha256', $file->getRealPath()))->first();
+            if ($same !== null) {
+                return $same;
+            }
             $this->requireFreeAdartVersion($organization->id, $data['type'], $data['version']);
             $document = OrgDocument::query()->create($data + PrivateFiles::store($file, 'documents') + [
                 'organization_id' => $organization->id, 'status' => 'draf', 'uploaded_by' => $actor->id,

@@ -151,7 +151,7 @@ class TicketController extends Controller
 
     public function mine(Request $request): JsonResponse
     {
-        $this->tickets->releaseExpired();
+        $this->tickets->releaseExpired(buyerUserId: $request->user()->id);
         $rows = EventRegistration::query()->where('buyer_user_id', $request->user()->id)->whereNotNull('ticket_type_id')
             ->orderByDesc('id')->limit(100)->get();
 

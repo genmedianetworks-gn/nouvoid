@@ -63,7 +63,8 @@ class CashResource
     {
         $direct = $request->voting_deadline_at === null;
         $lapsed = $direct ? collect() : $this->voting->lapsed($request);
-        $approvals = $request->approvals()->with('memberProfile')->get();
+        // Daftar memuatnya sekaligus; jalur lain membaca ulang.
+        $approvals = $request->relationLoaded('approvals') ? $request->approvals : $request->approvals()->with('memberProfile')->get();
         $mine = $approvals->firstWhere('user_id', $user->id);
         $open = $request->status === 'diajukan'
             && ($request->requires_unanimous || now()->lessThan($request->voting_deadline_at));

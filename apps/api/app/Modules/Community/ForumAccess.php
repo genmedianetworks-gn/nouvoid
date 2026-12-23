@@ -16,6 +16,7 @@ use App\Modules\Moderation\Models\RuleAcceptance;
 use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
 use App\Support\DomainError;
+use App\Support\Memo;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -62,7 +63,9 @@ class ForumAccess
 
     public function canModerate(User $user, int|Organization $organization): bool
     {
-        $organization = is_int($organization) ? Organization::query()->findOrFail($organization) : $organization;
+        $organization = is_int($organization)
+            ? app(Memo::class)->get("organisasi:{$organization}", fn () => Organization::query()->findOrFail($organization))
+            : $organization;
 
         return $this->permissions->allows($user, Permission::ModerateContent, $organization);
     }

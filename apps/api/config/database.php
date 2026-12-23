@@ -17,6 +17,9 @@ return [
     |
     */
 
+    // Query di atas batas ini (milidetik) dicatat ke log.
+    'slow_query_ms' => (int) env('DB_SLOW_QUERY_MS', 200),
+
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*

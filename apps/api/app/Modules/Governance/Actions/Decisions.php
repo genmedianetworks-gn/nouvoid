@@ -31,7 +31,15 @@ class Decisions
     public function record(User $actor, Organization $issuer, array $data, ?UploadedFile $evidence): Decision
     {
         return DB::transaction(function () use ($actor, $issuer, $data, $evidence) {
+            Organization::query()->lockForUpdate()->findOrFail($issuer->id);
             [$type, $id, $affected] = $this->subject($issuer, $data);
+            // Kiriman ulang dalam beberapa menit bukan keputusan kedua.
+            $same = Decision::query()->where('organization_id', $issuer->id)->where('type', $data['type'])
+                ->where('subject_type', $type)->where('subject_id', $id)->where('basis', $data['basis'])
+                ->where('decided_by', $actor->id)->where('decided_at', '>=', now()->subMinutes(10))->first();
+            if ($same !== null) {
+                return $same;
+            }
             $file = $evidence ? PrivateFiles::store($evidence, 'decisions') : null;
 
             return $this->store($actor, [

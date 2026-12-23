@@ -13,6 +13,7 @@ use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
+use App\Support\Memo;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -39,6 +40,11 @@ class InterimRights
 
     /** @return Collection<int, array{organization: Organization, permissions: list<string>, abilities: list<string>, basis: string}> */
     public function grants(User $user): Collection
+    {
+        return app(Memo::class)->get("izin-sementara:{$user->getKey()}", fn () => $this->loadGrants($user));
+    }
+
+    private function loadGrants(User $user): Collection
     {
         $member = $user->memberProfile()->first();
         if ($member?->status !== MemberStatus::Active) {

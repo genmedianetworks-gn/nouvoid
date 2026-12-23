@@ -46,6 +46,15 @@ class Placements
         return DB::transaction(function () use ($user, $partner, $type, $data, $image) {
             [$partner, $subscription] = $this->lockSubscribed($user, $partner);
             $attributes = $this->prepare($user, $partner, $type, $data);
+            // Banner yang sama persis dalam dua menit adalah kiriman ulang, bukan jatah kedua.
+            if ($type !== 'pin_thread') {
+                $same = Placement::query()->where('partner_id', $partner->id)->where('type', $type)->where('source', 'jatah')
+                    ->where('status', 'diajukan')->where('forum_category_id', $attributes['forum_category_id'])
+                    ->where('starts_at', $attributes['starts_at'])->where('created_at', '>=', now()->subMinutes(2))->first();
+                if ($same !== null) {
+                    return $same;
+                }
+            }
             $month = $this->month($attributes['starts_at']);
             $limit = $type === 'banner_home'
                 ? (int) ($subscription->package->benefits['home_banner_rotation'] ?? false)

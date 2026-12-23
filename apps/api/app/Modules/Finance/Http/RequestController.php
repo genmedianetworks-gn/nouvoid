@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Finance\Actions\CancelRequest;
 use App\Modules\Finance\ApprovalVoting;
 use App\Modules\Finance\FinanceAccess;
+use App\Modules\Finance\Models\Expense;
 use App\Modules\Finance\Models\ExpenseApproval;
 use App\Modules\Finance\Models\Votable;
 use App\Modules\Organization\Models\Organization;
@@ -37,6 +38,7 @@ abstract class RequestController extends Controller
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
             ->unless($book, fn ($q) => $q->where(fn ($mine) => $mine->where('submitter_user_id', $user->id)
                 ->orWhereHas('approvals', fn ($a) => $a->where('user_id', $user->id))))
+            ->with($model === Expense::class ? ['organization', 'account', 'submitter', 'approvals.memberProfile'] : ['organization', 'entry', 'submitter', 'approvals.memberProfile'])
             ->orderByDesc('id')->paginate(20);
 
         return response()->json([

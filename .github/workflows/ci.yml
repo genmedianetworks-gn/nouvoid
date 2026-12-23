@@ -41,7 +41,13 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: php vendor/bin/pint --test
+      # pg_dump harus seversi dengan server untuk uji cadangan dan pemulihan.
+      - run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-19
       - run: php artisan test
+        env:
+          BACKUP_PG_BIN: /usr/lib/postgresql/19/bin
 
   web:
     runs-on: ubuntu-latest

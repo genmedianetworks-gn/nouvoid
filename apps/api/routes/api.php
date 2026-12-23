@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Middleware\HumanForm;
 use App\Modules\Commerce\Http\CatalogController;
 use App\Modules\Commerce\Http\OrderController;
 use App\Modules\Commerce\Http\SellerController;
@@ -103,7 +104,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 
 // Akun publik. Batas per IP dan per email; kode dibatasi lagi di layanan.
 Route::middleware('throttle:account')->group(function () {
-    Route::post('/auth/register', [AccountController::class, 'register']);
+    Route::post('/auth/register', [AccountController::class, 'register'])->middleware(HumanForm::class);
     Route::post('/auth/verify-email', [AccountController::class, 'verify']);
     Route::post('/auth/forgot-password', [AccountController::class, 'forgot']);
     Route::post('/auth/reset-password', [AccountController::class, 'reset']);
@@ -128,6 +129,8 @@ Route::middleware('throttle:public')->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/logout-all', [AuthController::class, 'logoutAll'])->middleware('throttle:password');
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:password');
     Route::get('/me', MeController::class);
     Route::get('/me/profile', [ProfileController::class, 'show']);
     Route::patch('/me/profile', [ProfileController::class, 'update'])->middleware(RequireUnlockedMember::class);
@@ -248,31 +251,31 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:uploads');
     Route::get('/payments/pending', [PaymentController::class, 'pending']);
     Route::get('/payments/{payment}/proof-url', [PaymentController::class, 'proofUrl']);
-    Route::post('/payments/{payment}/verify', [PaymentController::class, 'verify']);
-    Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject']);
+    Route::post('/payments/{payment}/verify', [PaymentController::class, 'verify'])->middleware('throttle:money');
+    Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->middleware('throttle:money');
 
     // Buku kas, pengeluaran, dan pembalikan. Organisasi selalu dari alamat atau objeknya.
     Route::get('/me/finance', [CashController::class, 'mine']);
     Route::get('/me/approvals', [ExpenseController::class, 'queue']);
     Route::get('/organizations/{organization}/accounts', [CashController::class, 'accounts']);
     Route::get('/accounts/{account}/ledger', [CashController::class, 'ledger']);
-    Route::post('/organizations/{organization}/transfers', [CashController::class, 'transfer']);
+    Route::post('/organizations/{organization}/transfers', [CashController::class, 'transfer'])->middleware('throttle:money');
 
     Route::get('/organizations/{organization}/expenses', [ExpenseController::class, 'index']);
     Route::post('/organizations/{organization}/expenses', [ExpenseController::class, 'store']);
     Route::get('/expenses/{expense}', [ExpenseController::class, 'show']);
-    Route::post('/expenses/{expense}/votes', [ExpenseController::class, 'vote']);
+    Route::post('/expenses/{expense}/votes', [ExpenseController::class, 'vote'])->middleware('throttle:money');
     Route::post('/expenses/{expense}/approvals/{approval}/excuse', [ExpenseController::class, 'excuse']);
     Route::post('/expenses/{expense}/cancel', [ExpenseController::class, 'cancel']);
-    Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay']);
+    Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay'])->middleware('throttle:money');
 
-    Route::post('/ledger-entries/{entry}/reversals', [ReversalController::class, 'store']);
+    Route::post('/ledger-entries/{entry}/reversals', [ReversalController::class, 'store'])->middleware('throttle:money');
     Route::get('/organizations/{organization}/reversals', [ReversalController::class, 'index']);
     Route::get('/reversals/{reversal}', [ReversalController::class, 'show']);
-    Route::post('/reversals/{reversal}/votes', [ReversalController::class, 'vote']);
+    Route::post('/reversals/{reversal}/votes', [ReversalController::class, 'vote'])->middleware('throttle:money');
     Route::post('/reversals/{reversal}/approvals/{approval}/excuse', [ReversalController::class, 'excuse']);
     Route::post('/reversals/{reversal}/cancel', [ReversalController::class, 'cancel']);
-    Route::post('/reversals/{reversal}/record', [ReversalController::class, 'record']);
+    Route::post('/reversals/{reversal}/record', [ReversalController::class, 'record'])->middleware('throttle:money');
 
     // Forum, listing, media, dan moderasi. Penulis, organisasi, dan moderator diturunkan server.
     Route::get('/forum/categories', [ForumCategoryController::class, 'index']);
@@ -380,7 +383,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/partner-placements/{placement}/{decision}', [StaffController::class, 'decidePlacement'])->whereIn('decision', ['approve', 'reject']);
     Route::post('/partner-vouchers/{voucher}/{decision}', [StaffController::class, 'decideVoucher'])->whereIn('decision', ['approve', 'reject']);
     Route::post('/guarantee-claims/{claim}/decide', [StaffController::class, 'decideClaim']);
-    Route::post('/guarantee-claims/{claim}/record-refund', [StaffController::class, 'recordRefund']);
+    Route::post('/guarantee-claims/{claim}/record-refund', [StaffController::class, 'recordRefund'])->middleware('throttle:money');
     Route::post('/rating-downgrades/{downgrade}/decide', [StaffController::class, 'decideDowngrade']);
     Route::put('/forum-categories/{forumCategory}/partner-relevance', [StaffController::class, 'relevance']);
 });
@@ -395,7 +398,7 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/public/event-registrations/{registration}', [AttendanceController::class, 'showGuest']);
 });
 Route::middleware('throttle:rsvp')->group(function () {
-    Route::post('/public/events/{event}/registrations', [AttendanceController::class, 'registerGuest']);
+    Route::post('/public/events/{event}/registrations', [AttendanceController::class, 'registerGuest'])->middleware(HumanForm::class);
     Route::delete('/public/event-registrations/{registration}', [AttendanceController::class, 'cancelGuest']);
 });
 
@@ -420,12 +423,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/events/{event}/registrations', [AttendanceController::class, 'register'])->middleware('throttle:registrations');
     Route::get('/events/{event}/registrations', [AttendanceController::class, 'index']);
     Route::post('/event-registrations/{registration}/cancel', [AttendanceController::class, 'cancel']);
-    Route::post('/events/{event}/check-ins', [AttendanceController::class, 'checkIn']);
+    Route::post('/events/{event}/check-ins', [AttendanceController::class, 'checkIn'])->middleware('throttle:checkin');
 
     Route::post('/events/{event}/cash', [EventCashController::class, 'open']);
     Route::get('/events/{event}/cash', [EventCashController::class, 'show']);
     Route::get('/events/{event}/incomes', [EventCashController::class, 'incomes']);
-    Route::post('/events/{event}/incomes', [EventCashController::class, 'recordIncome']);
+    Route::post('/events/{event}/incomes', [EventCashController::class, 'recordIncome'])->middleware('throttle:money');
     Route::get('/events/{event}/expenses', [EventCashController::class, 'expenses']);
     Route::post('/events/{event}/expenses', [EventCashController::class, 'submitExpense']);
     Route::post('/expenses/{expense}/receipts', [ReceiptController::class, 'expense'])->middleware('throttle:uploads');
@@ -464,10 +467,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
     Route::post('/orders/{order}/late-payment', [OrderController::class, 'latePayment'])->middleware('throttle:uploads');
-    Route::post('/payments/{payment}/confirm-late', [OrderController::class, 'confirmLate']);
+    Route::post('/payments/{payment}/confirm-late', [OrderController::class, 'confirmLate'])->middleware('throttle:money');
     Route::get('/organizations/{organization}/orders', [OrderController::class, 'sales']);
     Route::get('/organizations/{organization}/order-refunds', [OrderController::class, 'refunds']);
-    Route::post('/order-refunds/{orderRefund}/record', [OrderController::class, 'recordRefund']);
+    Route::post('/order-refunds/{orderRefund}/record', [OrderController::class, 'recordRefund'])->middleware('throttle:money');
     Route::post('/orders/{order}/process', [OrderController::class, 'process']);
     Route::post('/orders/{order}/complete', [OrderController::class, 'complete']);
     Route::post('/orders/{order}/cancel-by-seller', [OrderController::class, 'cancelBySeller']);
@@ -491,15 +494,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/sponsorship-tiers/{tier}', [SponsorshipController::class, 'updateTier']);
     Route::delete('/sponsorship-tiers/{tier}', [SponsorshipController::class, 'deleteTier']);
     Route::get('/events/{event}/sponsorships', [SponsorshipController::class, 'index']);
-    Route::post('/events/{event}/sponsorships', [SponsorshipController::class, 'store']);
+    Route::post('/events/{event}/sponsorships', [SponsorshipController::class, 'store'])->middleware('throttle:money');
     Route::get('/sponsorships/{sponsorship}', [SponsorshipController::class, 'show']);
     Route::post('/sponsorships/{sponsorship}/agree', [SponsorshipController::class, 'agree']);
     Route::post('/sponsorships/{sponsorship}/cancel', [SponsorshipController::class, 'cancel']);
-    Route::post('/sponsorships/{sponsorship}/invoice', [SponsorshipController::class, 'invoice']);
+    Route::post('/sponsorships/{sponsorship}/invoice', [SponsorshipController::class, 'invoice'])->middleware('throttle:money');
     Route::post('/sponsorships/{sponsorship}/receipts', [SponsorshipController::class, 'receive'])->middleware('throttle:uploads');
     Route::post('/sponsorships/{sponsorship}/agreements', [SponsorshipController::class, 'addAgreement'])->middleware('throttle:uploads');
     Route::post('/sponsorships/{sponsorship}/public-proofs', [SponsorshipController::class, 'addPublicProof'])->middleware('throttle:uploads');
-    Route::post('/sponsorships/{sponsorship}/sponsor-account', [SponsorshipController::class, 'link']);
+    Route::post('/sponsorships/{sponsorship}/sponsor-account', [SponsorshipController::class, 'link'])->middleware('throttle:money');
     Route::post('/sponsorships/{sponsorship}/notified', [SponsorshipController::class, 'notified']);
     Route::get('/sponsorship-agreements/{agreement}/url', [SponsorshipController::class, 'agreementUrl']);
     Route::post('/sponsorship-deliverables/{deliverable}/decide', [SponsorshipController::class, 'decide'])->middleware('throttle:uploads');
@@ -524,8 +527,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/tickets/{registration}/late-payment', [TicketController::class, 'latePayment'])->middleware('throttle:uploads');
 
     Route::get('/events/{event}/refunds', [EventFundController::class, 'refunds']);
-    Route::post('/event-refunds/{eventRefund}/record', [EventFundController::class, 'record']);
-    Route::post('/events/{event}/surplus-transfers', [EventFundController::class, 'surplus']);
+    Route::post('/event-refunds/{eventRefund}/record', [EventFundController::class, 'record'])->middleware('throttle:money');
+    Route::post('/events/{event}/surplus-transfers', [EventFundController::class, 'surplus'])->middleware('throttle:money');
 });
 
 /* Paket tiket dan doorprize */
@@ -542,8 +545,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/event-prizes/{prize}', [PrizeController::class, 'update']);
     Route::delete('/event-prizes/{prize}', [PrizeController::class, 'destroy']);
     Route::post('/event-prizes/{prize}/void', [PrizeController::class, 'void']);
-    Route::post('/event-prizes/{prize}/draws', [PrizeController::class, 'draw']);
+    Route::post('/event-prizes/{prize}/draws', [PrizeController::class, 'draw'])->middleware('throttle:money');
     Route::post('/prize-draws/{draw}/received', [PrizeController::class, 'received']);
-    Route::post('/prize-draws/{draw}/redraw', [PrizeController::class, 'redraw']);
+    Route::post('/prize-draws/{draw}/redraw', [PrizeController::class, 'redraw'])->middleware('throttle:money');
     Route::get('/events/{event}/draws', [PrizeController::class, 'history']);
 });
