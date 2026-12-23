@@ -18,9 +18,12 @@ import {
   type Page,
   type Profile,
 } from './api';
+import { Appeals } from './Appeals';
 import { MyBills } from './Bills';
+import { Documents } from './Documents';
 import { MyExpenses } from './Expenses';
 import { MyForum } from './Forum';
+import { Governance } from './Governance';
 import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
 import { Events } from './Events';
@@ -82,11 +85,14 @@ export default function ProofScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Pembuktian Stage 5B</Text>
+      <Text style={styles.title}>Pembuktian Stage 6A</Text>
       <ApiStatus />
       {token !== undefined && <Events key={`events-${token ?? 'tamu'}`} token={token ?? null} />}
       {token !== undefined && <Shop key={`shop-${token ?? 'tamu'}`} token={token ?? null} />}
       {token !== undefined && <OrgReports key={`reports-${token ?? 'tamu'}`} token={token ?? null} />}
+      {token !== undefined && <Documents key={`documents-${token ?? 'tamu'}`} token={token ?? null} />}
+      {token && <Governance key={`governance-${token}`} token={token} />}
+      {token && <Appeals key={`appeals-${token}`} token={token} />}
       {token === undefined ? (
         <ActivityIndicator />
       ) : token ? (

@@ -18,6 +18,9 @@ return [
     // Disk privat untuk bukti transfer. Production: s3_private.
     'proofs_disk' => env('PROOFS_DISK', 'local'),
 
+    // Dokumen organisasi dan bukti keputusan. Production: s3_private.
+    'documents_disk' => env('DOCUMENTS_DISK', 'local'),
+
     // Foto forum dan listing; dibaca lewat URL sementara. Production: s3_private.
     'media_disk' => env('MEDIA_DISK', 'local'),
 

@@ -26,7 +26,9 @@ use App\Modules\Finance\Models\FeeSchedule;
 use App\Modules\Finance\Models\FinancialAccount;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\Actions\BoardService;
+use App\Modules\Governance\Actions\Decisions;
 use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Governance\Models\Decision;
 use App\Modules\Governance\Models\Position;
 use App\Modules\Governance\Models\Role;
 use App\Modules\Governance\Models\SystemAdmin;
@@ -34,6 +36,8 @@ use App\Modules\Governance\Models\Term;
 use App\Modules\Membership\Actions\JoinChapter;
 use App\Modules\Membership\Actions\RecordPrivater;
 use App\Modules\Membership\Models\MemberProfile;
+use App\Modules\Organization\Documents\Documents;
+use App\Modules\Organization\Documents\OrgDocument;
 use App\Modules\Organization\Models\Organization;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Partners\Actions\Applications;
@@ -80,6 +84,7 @@ class LocalDemoSeeder extends Seeder
 
             $this->board($regional, $chapter, $member, $privater);
             $this->finance($regional, $chapter, $member, $privater);
+            $this->governance($regional, $member);
             $this->forum($chapter);
             $this->partners($regional, $chapter);
             $this->events($chapter, $member);
@@ -396,6 +401,58 @@ class LocalDemoSeeder extends Seeder
     }
 
     /** Gambar polos sebagai pengganti berkas; tidak pernah berkas asli. */
+    /** Dewan pengawas, dokumen organisasi, dan satu keputusan yang bisa dibanding. Semua berkas fiktif. */
+    private function governance(Organization $regional, MemberProfile $member): void
+    {
+        $national = Organization::national();
+        $admin = User::findByEmail('admin@example.test');
+
+        $profile = $this->member($this->account('pengawas@example.test', 'Dewan Pengawas Contoh'), 'anggota_chapter', 'DEMO-0010');
+        if (! $profile->activeMembership()->exists()) {
+            app(JoinChapter::class)->handle($profile, $member->activeMembership()->sole()->organization, Carbon::parse('2026-01-15'));
+        }
+        $unit = OrgUnit::query()->updateOrCreate(['organization_id' => $national->id, 'name' => 'Dewan pengawas'], ['function' => 'pengawas']);
+        $position = Position::query()->updateOrCreate(
+            ['organization_id' => $national->id, 'name' => 'Pengawas Contoh'],
+            [
+                'organization_type' => 'nasional', 'level' => 'divisi', 'org_unit_id' => $unit->id,
+                'role_id' => Role::query()->where('code', 'dewan_pengawas')->sole()->id,
+            ],
+        );
+        $term = Term::query()->where('organization_id', $national->id)->where('status', 'aktif')->first();
+        if ($term !== null && ! BoardAssignment::query()->where('position_id', $position->id)->exists()) {
+            app(BoardService::class)->assign($term, ['position_id' => $position->id, 'member_number' => 'DEMO-0010'], $admin);
+        }
+
+        if (! OrgDocument::query()->exists()) {
+            $documents = app(Documents::class);
+            foreach ([
+                ['ad_art', 'AD/ART Contoh', 'publik'],
+                ['sk', 'SK Contoh untuk Anggota', 'anggota'],
+                ['lainnya', 'Catatan Pengurus Contoh', 'pengurus'],
+            ] as [$type, $title, $visibility]) {
+                $documents->publish($admin, $documents->create($admin, $national, [
+                    'type' => $type, 'title' => $title, 'version' => '1', 'issued_on' => '2026-01-01', 'visibility' => $visibility,
+                ], $this->paper()));
+            }
+        }
+
+        if (! Decision::query()->exists()) {
+            app(Decisions::class)->record($admin, $regional, [
+                'type' => 'penangguhan', 'subject_label' => 'Penangguhan contoh', 'member_number' => $member->member_number,
+                'basis' => 'Data contoh untuk mencoba banding.',
+            ], null);
+        }
+    }
+
+    private function paper(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'contoh');
+        file_put_contents($path, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+
+        return new UploadedFile($path, 'contoh.pdf', 'application/pdf', null, true);
+    }
+
     private function picture(int $shade): UploadedFile
     {
         $image = imagecreatetruecolor(80, 60);

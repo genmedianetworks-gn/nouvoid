@@ -33,6 +33,8 @@ use App\Modules\Finance\Http\ReversalController;
 use App\Modules\Finance\Models\CashIncome;
 use App\Modules\Finance\Models\CashReceipt;
 use App\Modules\Governance\Http\BoardController;
+use App\Modules\Governance\Http\DecisionController;
+use App\Modules\Governance\Http\HeadClaimController;
 use App\Modules\Governance\Http\MyPermissionsController;
 use App\Modules\Governance\Http\PositionController;
 use App\Modules\Governance\Http\RoleController;
@@ -50,6 +52,7 @@ use App\Modules\Moderation\Http\ContentModerationController;
 use App\Modules\Moderation\Http\ReportController;
 use App\Modules\Moderation\Http\RestrictionController;
 use App\Modules\Moderation\Http\RulesController;
+use App\Modules\Organization\Http\DocumentController;
 use App\Modules\Organization\Http\OrganizationController;
 use App\Modules\Organization\Http\OrganizationStatusController;
 use App\Modules\Organization\Http\OrgUnitController;
@@ -91,6 +94,12 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/organizations', [OrganizationController::class, 'index']);
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])
         ->where('organization', '[0-9]{1,18}');
+});
+
+// Dokumen organisasi: tamu hanya melihat yang publik; akun yang masuk sesuai visibilitas.
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/public/documents', [DocumentController::class, 'index']);
+    Route::get('/documents/{document}/url', [DocumentController::class, 'url'])->whereNumber('document');
 });
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -148,7 +157,32 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/positions', [PositionController::class, 'store']);
         Route::get('/board', [BoardController::class, 'show']);
         Route::post('/head', [BoardController::class, 'head']);
+        Route::post('/head-claims', [HeadClaimController::class, 'store'])->middleware('throttle:registrations');
+        Route::get('/documents', [DocumentController::class, 'index']);
+        Route::post('/documents', [DocumentController::class, 'store'])->middleware('throttle:uploads');
+        Route::post('/decisions', [DecisionController::class, 'store'])->middleware('throttle:uploads');
     });
+
+    Route::delete('/units/{unit}', [OrgUnitController::class, 'destroy']);
+    Route::delete('/positions/{position}', [PositionController::class, 'destroy']);
+    Route::delete('/terms/{term}', [TermController::class, 'destroy']);
+    Route::post('/assignments/{assignment}/replace', [BoardController::class, 'replace']);
+
+    // Pengakuan ketua chapter, dokumen organisasi, keputusan, dan banding.
+    Route::get('/head-claims', [HeadClaimController::class, 'index']);
+    Route::post('/head-claims/{claim}/screen', [HeadClaimController::class, 'screen']);
+    Route::post('/head-claims/{claim}/moderate', [HeadClaimController::class, 'moderate']);
+    Route::post('/head-claims/{claim}/cancel', [HeadClaimController::class, 'cancel']);
+    Route::get('/head-claims/{claim}/evidence-url', [HeadClaimController::class, 'evidence']);
+    Route::patch('/documents/{document}', [DocumentController::class, 'update']);
+    Route::post('/documents/{document}/publish', [DocumentController::class, 'publish']);
+    Route::get('/decisions', [DecisionController::class, 'index']);
+    Route::get('/decisions/{decision}', [DecisionController::class, 'show']);
+    Route::get('/decisions/{decision}/evidence-url', [DecisionController::class, 'evidence']);
+    Route::post('/decisions/{decision}/appeals', [DecisionController::class, 'appeal']);
+    Route::get('/me/appeals', [DecisionController::class, 'mine']);
+    Route::get('/appeals', [DecisionController::class, 'queue']);
+    Route::post('/appeals/{appeal}/decide', [DecisionController::class, 'decide']);
 
     Route::patch('/units/{unit}', [OrgUnitController::class, 'update']);
     Route::patch('/positions/{position}', [PositionController::class, 'update']);

@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Builder as Query;
 
 #[Fillable([
     'organization_id', 'term_id', 'position_id', 'is_head', 'member_profile_id', 'starts_on',
-    'ends_on', 'status', 'mandate_basis', 'end_reason', 'created_by', 'ended_by',
+    'ends_on', 'status', 'mandate_basis', 'end_reason', 'created_by', 'ended_by', 'replaces_assignment_id',
 ])]
 class BoardAssignment extends Model
 {

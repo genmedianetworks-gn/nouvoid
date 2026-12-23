@@ -46,7 +46,7 @@ class FinanceAccess
             return collect();
         }
 
-        return $this->permissions->grants($user)
+        return $this->permissions->officerGrants($user)
             ->filter(fn (array $grant) => $grant['assignment']->organization_id === $organization->id);
     }
 

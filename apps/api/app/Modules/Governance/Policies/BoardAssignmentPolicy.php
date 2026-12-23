@@ -30,8 +30,18 @@ class BoardAssignmentPolicy
         };
     }
 
+    /** Dewan pengawas diisi admin sistem, bukan oleh pengurus yang diawasinya (keputusan 6A-7). */
+    public function manageSupervisory(User $user, Organization $organization): bool
+    {
+        return $organization->type === OrganizationType::National && SystemAdmin::isActive($user);
+    }
+
     public function end(User $user, BoardAssignment $assignment): bool
     {
+        if ($assignment->position->isSupervisory()) {
+            return $this->manageSupervisory($user, $assignment->organization);
+        }
+
         return $assignment->is_head
             ? $this->appointHead($user, $assignment->organization)
             : $this->create($user, $assignment->organization);

@@ -22,6 +22,11 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'partners.approve_material': 'Setujui materi mitra',
   'org_bills.pay': 'Bayar tagihan organisasi',
   'dues.manage': 'Kelola iuran',
+  'chapter_heads.screen': 'Periksa klaim ketua chapter',
+  'chapter_heads.moderate': 'Moderasi klaim ketua chapter',
+  'documents.manage': 'Kelola dokumen organisasi',
+  'decisions.record': 'Catat keputusan',
+  'appeals.review': 'Tinjau banding',
 };
 
 export const SCOPE_LABELS = {

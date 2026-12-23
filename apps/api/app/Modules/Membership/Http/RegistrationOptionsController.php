@@ -5,8 +5,8 @@ namespace App\Modules\Membership\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Models\FeeSchedule;
-use App\Modules\Finance\Models\RuleSetting;
 use App\Modules\Membership\Actions\ApplyMember;
+use App\Modules\Organization\Documents\AdartVersion;
 use App\Modules\Organization\Models\Organization;
 use Illuminate\Http\JsonResponse;
 
@@ -18,7 +18,7 @@ class RegistrationOptionsController extends Controller
         $schedule = FeeSchedule::current(Organization::national(), InvoicePurpose::MemberRegistration);
 
         return response()->json(['data' => [
-            'adart_version' => RuleSetting::string('membership.adart_version'),
+            'adart_version' => AdartVersion::current(),
             'privater' => $schedule === null || $schedule->period_unit === 'sekali' ? null : [
                 'amount' => $schedule->amount,
                 'period_unit' => $schedule->period_unit,

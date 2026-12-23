@@ -31,7 +31,7 @@ class EffectivePermissionsTest extends GovernanceTestCase
             'units.manage', 'positions.manage', 'terms.manage', 'assignments.manage', 'content.moderate',
             'events.manage', 'forum_categories.manage', 'merchandise.sell',
             'payments.verify', 'reports.publish', 'org.view_status_reason', 'org_bills.pay',
-            'member_registrations.decide', 'members.view',
+            'member_registrations.decide', 'members.view', 'documents.manage',
         ], array_column($data[0]['permissions'], 'code'));
         $this->assertSame(['sendiri'], array_values(array_unique(array_column($data[0]['permissions'], 'scope'))));
     }

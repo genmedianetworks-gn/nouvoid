@@ -61,6 +61,10 @@ class RoleSeeder extends Seeder
                 [Permission::ManageEvents, self::OWN],
                 [Permission::SellMerchandise, self::OWN],
                 [Permission::ViewMembers, [self::OWN, self::DESCENDANT]],
+                [Permission::ModerateChapterHeads, self::DESCENDANT],
+                [Permission::ManageDocuments, self::OWN],
+                [Permission::RecordDecisions, self::OWN],
+                [Permission::ReviewAppeals, self::OWN],
                 $moderateAll, $categories,
             ], ['head' => true]],
             'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],
@@ -69,6 +73,10 @@ class RoleSeeder extends Seeder
                 [Permission::ApprovePartnerMaterial, self::OWN],
                 [Permission::RevokePartners, self::OWN],
             ], ['unit' => 'mitra']],
+            // Badan pengawas: izinnya sendiri, tanpa izin pengurus harian.
+            'dewan_pengawas' => ['Dewan pengawas', 'nasional', [
+                [Permission::ReviewAppeals, self::OWN],
+            ], ['unit' => 'pengawas']],
             'ketua_regional' => ['Ketua regional', 'regional', [
                 [Permission::ManageUnits, self::OWN],
                 [Permission::ManagePositions, self::OWN],
@@ -82,6 +90,9 @@ class RoleSeeder extends Seeder
                 [Permission::PartnerLocalInput, self::OWN],
                 [Permission::ManageEvents, self::OWN],
                 [Permission::SellMerchandise, self::OWN],
+                [Permission::ScreenChapterHeads, self::CHILD],
+                [Permission::ManageDocuments, self::OWN],
+                [Permission::RecordDecisions, self::OWN],
             ], ['head' => true]],
             'bendahara_regional' => ['Bendahara regional', 'regional', $treasurer, []],
             'ketua_chapter' => ['Ketua chapter', 'chapter', [
@@ -97,6 +108,7 @@ class RoleSeeder extends Seeder
                 [Permission::SellMerchandise, self::OWN],
                 $decide,
                 [Permission::ViewMembers, self::OWN],
+                [Permission::ManageDocuments, self::OWN],
                 $moderate, $categories,
             ], ['head' => true]],
             'moderator_pusat' => ['Moderator nasional', 'nasional', [$moderateAll], []],

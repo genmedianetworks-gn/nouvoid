@@ -1,19 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, type Organization, type Page } from "@/lib/api";
 import { PERMISSION_LABELS, SCOPE_LABELS, type Board, type Grant } from "@/lib/governance";
 import { Card, Loaded, LoginForm } from "../bukti/proof";
 import { setToken, useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
+import { Manage } from "./manage";
+import { HeadClaims } from "./head-claims";
 
 export function Governance() {
   const token = useToken();
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Pembuktian Stage 1B</h1>
+      <h1 className={styles.title}>Pembuktian Stage 6A</h1>
+      <p>
+        <Link href="/dokumen">Dokumen organisasi</Link> · <Link href="/keputusan">Keputusan dan banding</Link>
+      </p>
       {token ? (
         <SignedIn key={token} token={token} />
       ) : (
@@ -66,6 +72,7 @@ function SignedIn({ token }: { token: string }) {
         </button>
       </Card>
       <Boards token={token} />
+      <HeadClaims token={token} />
     </>
   );
 }
@@ -97,6 +104,7 @@ function Boards({ token }: { token: string }) {
                 </select>
               </label>
               <BoardDetail key={id} token={token} organization={id} />
+              <Manage key={`manage-${id}`} token={token} organization={data.find((o) => o.id === id)!} />
             </>
           );
         }}
@@ -137,6 +145,7 @@ function BoardDetail({ token, organization }: { token: string; organization: num
                   <span className={styles.muted}>
                     {a.position}
                     {a.unit ? ` · ${a.unit}` : ""}
+                    {a.supervisory ? " · badan pengawas" : ""}
                   </span>
                 </li>
               ))}

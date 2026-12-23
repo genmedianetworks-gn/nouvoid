@@ -25,7 +25,7 @@ class CashController extends Controller
     public function mine(Request $request, EffectivePermissions $permissions): JsonResponse
     {
         $user = $request->user();
-        $organizations = $permissions->grants($user)->map(fn (array $grant) => $grant['assignment']->organization)->unique('id')->values();
+        $organizations = $permissions->officerGrants($user)->map(fn (array $grant) => $grant['assignment']->organization)->unique('id')->values();
 
         return response()->json(['data' => $organizations
             ->filter(fn (Organization $o) => $this->access->isOfficer($user, $o))

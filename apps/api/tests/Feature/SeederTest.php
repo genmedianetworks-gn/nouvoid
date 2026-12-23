@@ -44,12 +44,14 @@ class SeederTest extends TestCase
         $invoices = DB::table('invoices')->count();
         $this->seed(LocalDemoSeeder::class);
 
-        $this->assertSame(9, MemberProfile::count());
+        $this->assertSame(10, MemberProfile::count());
         $this->assertSame(4, Organization::count());
-        $this->assertSame(11, BoardAssignment::count());
+        $this->assertSame(12, BoardAssignment::count());
         $this->assertSame($invoices, DB::table('invoices')->count());
-        $this->assertSame(9, Role::count());
+        $this->assertSame(10, Role::count());
         $this->assertSame(2, DB::table('partners')->count());
+        $this->assertSame(3, DB::table('org_documents')->count());
+        $this->assertSame(1, DB::table('decisions')->count());
         $this->assertSame('aktif', DB::table('partner_subscriptions')->orderBy('id')->value('status'));
     }
 }

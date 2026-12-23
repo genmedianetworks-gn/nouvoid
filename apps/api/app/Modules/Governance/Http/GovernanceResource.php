@@ -46,6 +46,8 @@ final class GovernanceResource
             'unit' => $assignment->position->unit?->name,
             'level' => $assignment->position->level,
             'member_name' => $assignment->memberProfile->full_name,
+            'supervisory' => $assignment->position->isSupervisory(),
+            'replaces_assignment_id' => $assignment->replaces_assignment_id,
             'starts_on' => $assignment->starts_on->toDateString(),
             'ends_on' => $assignment->ends_on?->toDateString(),
         ];

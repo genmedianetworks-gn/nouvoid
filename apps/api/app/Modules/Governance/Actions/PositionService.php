@@ -64,6 +64,19 @@ class PositionService
         });
     }
 
+    /** Hanya jabatan yang belum pernah diisi; sisanya dinonaktifkan agar riwayat utuh. */
+    public function delete(Position $position, User $actor): void
+    {
+        DB::transaction(function () use ($position, $actor) {
+            $position = Position::query()->lockForUpdate()->findOrFail($position->id);
+            if (BoardAssignment::query()->where('position_id', $position->id)->exists()) {
+                throw new DomainError('position_in_use', 'Jabatan yang pernah diisi hanya bisa dinonaktifkan.', 409);
+            }
+            AuditLog::record($actor, 'position.deleted', $position, $position->organization_id, $position->attributesToArray());
+            $position->delete();
+        });
+    }
+
     private function unit(Organization $organization, int $id): OrgUnit
     {
         return OrgUnit::query()->where('organization_id', $organization->id)->where('status', 'aktif')->find($id)

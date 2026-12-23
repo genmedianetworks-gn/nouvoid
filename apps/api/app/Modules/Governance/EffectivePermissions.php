@@ -71,6 +71,15 @@ class EffectivePermissions
         });
     }
 
+    /**
+     * Penugasan pengurus harian. Dewan pengawas badan terpisah: ia tidak dihitung sebagai pengurus
+     * untuk kas, laporan, antrean, dan hal lain yang terbuka bagi "siapa pun yang menjabat".
+     */
+    public function officerGrants(User $user): Collection
+    {
+        return $this->grants($user)->reject(fn (array $grant) => $grant['assignment']->position->isSupervisory())->values();
+    }
+
     public function isRunning(Organization $organization): bool
     {
         return in_array($organization->status, [OrganizationStatus::Active, OrganizationStatus::Arrears], true);

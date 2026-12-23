@@ -166,4 +166,21 @@ class TrustTest extends PartnerTestCase
         $this->assertSame(1, DB::table('partner_documents')->where('type', 'ktp')->whereNotNull('purged_at')->count());
         $this->assertSame(1, DB::table('partner_documents')->whereNotNull('purged_at')->count());
     }
+
+    public function test_a_granted_appeal_restores_the_partner_and_the_paid_package_but_the_division_cannot_review_it(): void
+    {
+        $partner = $this->active('pro');
+        $this->api($this->staff(), 'POST', "/partners/{$partner->id}/revoke", ['reason' => 'Laporan pelanggaran'])->assertOk();
+        $decision = DB::table('decisions')->where('type', 'pencabutan_mitra')->sole();
+
+        $appeal = $this->api($partner->owner, 'POST', "/decisions/{$decision->id}/appeals", ['reason' => 'Keliru'])->assertCreated()->json('data.id');
+        $payload = ['result' => 'dikabulkan', 'note' => 'Bukti baru'];
+        $this->api($this->staff(), 'POST', "/appeals/{$appeal}/decide", $payload)->assertStatus(404);
+        $this->api($this->officer($this->national, 'ketua_pusat'), 'POST', "/appeals/{$appeal}/decide", $payload)->assertOk();
+
+        $partner->refresh();
+        $this->assertSame('lolos', $partner->status);
+        $this->assertNull($partner->revoked_at);
+        $this->assertSame('aktif', $partner->subscriptions()->sole()->status);
+    }
 }

@@ -29,4 +29,9 @@ enum Permission: string
     case RevokePartners = 'partners.revoke';
     case ManageEvents = 'events.manage';
     case SellMerchandise = 'merchandise.sell';
+    case ScreenChapterHeads = 'chapter_heads.screen';
+    case ModerateChapterHeads = 'chapter_heads.moderate';
+    case ManageDocuments = 'documents.manage';
+    case RecordDecisions = 'decisions.record';
+    case ReviewAppeals = 'appeals.review';
 }

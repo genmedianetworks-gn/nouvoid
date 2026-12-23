@@ -49,6 +49,18 @@ class TermService
         });
     }
 
+    public function delete(Term $term, User $actor): void
+    {
+        DB::transaction(function () use ($term, $actor) {
+            $term = Term::query()->lockForUpdate()->findOrFail($term->id);
+            if ($term->status !== 'draf' || BoardAssignment::query()->where('term_id', $term->id)->exists()) {
+                throw new DomainError('term_in_use', 'Hanya periode draf tanpa penugasan yang bisa dihapus.', 409);
+            }
+            AuditLog::record($actor, 'term.deleted', $term, $term->organization_id, $term->attributesToArray());
+            $term->delete();
+        });
+    }
+
     public function activate(Term $term, ?User $actor): Term
     {
         return DB::transaction(function () use ($term, $actor) {

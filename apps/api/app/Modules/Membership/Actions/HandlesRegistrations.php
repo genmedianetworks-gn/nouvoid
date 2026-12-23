@@ -6,13 +6,13 @@ use App\Models\User;
 use App\Modules\Finance\Actions\CloseInvoice;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
-use App\Modules\Finance\Models\RuleSetting;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Models\BoardAssignment;
 use App\Modules\Membership\Models\ChapterRegistration;
 use App\Modules\Membership\Models\DocumentAcceptance;
 use App\Modules\Membership\Models\MemberProfile;
 use App\Modules\Membership\Models\MemberRegistration;
+use App\Modules\Organization\Documents\AdartVersion;
 use App\Support\DomainError;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +36,7 @@ trait HandlesRegistrations
 
     private function requireCurrentAdart(string $version): void
     {
-        if ($version !== RuleSetting::string('membership.adart_version')) {
+        if ($version !== AdartVersion::current()) {
             throw new DomainError('adart_version_outdated', 'Versi AD/ART sudah berganti. Muat ulang lalu setujui versi terbaru.', 409);
         }
     }
@@ -44,7 +44,7 @@ trait HandlesRegistrations
     private function acceptAdart(User $user, string $context, int $referenceId): void
     {
         DocumentAcceptance::query()->create([
-            'user_id' => $user->id, 'document' => 'ad_art', 'version' => RuleSetting::string('membership.adart_version'),
+            'user_id' => $user->id, 'document' => 'ad_art', 'version' => AdartVersion::current(),
             'context' => $context, 'reference_id' => $referenceId,
         ]);
     }

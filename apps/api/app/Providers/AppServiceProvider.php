@@ -17,9 +17,13 @@ use App\Modules\Finance\Policies\PaymentPolicy;
 use App\Modules\Governance\Console\GrantAdmin;
 use App\Modules\Governance\Console\SetNationalTerm;
 use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Governance\Models\ChapterHeadClaim;
+use App\Modules\Governance\Models\Decision;
 use App\Modules\Governance\Models\Position;
 use App\Modules\Governance\Models\Term;
 use App\Modules\Governance\Policies\BoardAssignmentPolicy;
+use App\Modules\Governance\Policies\DecisionPolicy;
+use App\Modules\Governance\Policies\HeadClaimPolicy;
 use App\Modules\Governance\Policies\PositionPolicy;
 use App\Modules\Governance\Policies\TermPolicy;
 use App\Modules\Identity\Console\PruneAccountCodes;
@@ -65,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Term::class, TermPolicy::class);
         Gate::policy(Position::class, PositionPolicy::class);
         Gate::policy(BoardAssignment::class, BoardAssignmentPolicy::class);
+        Gate::policy(ChapterHeadClaim::class, HeadClaimPolicy::class);
+        Gate::policy(Decision::class, DecisionPolicy::class);
         Gate::policy(Invoice::class, InvoicePolicy::class);
         Gate::policy(Payment::class, PaymentPolicy::class);
 

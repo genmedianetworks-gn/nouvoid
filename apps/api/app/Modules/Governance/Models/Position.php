@@ -26,6 +26,11 @@ class Position extends Model
         return $this->belongsTo(OrgUnit::class, 'org_unit_id');
     }
 
+    public function isSupervisory(): bool
+    {
+        return $this->unit?->function === 'pengawas';
+    }
+
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

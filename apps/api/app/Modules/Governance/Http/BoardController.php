@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Modules\Governance\Actions\BoardService;
 use App\Modules\Governance\EffectivePermissions;
 use App\Modules\Governance\Models\BoardAssignment;
+use App\Modules\Governance\Models\Position;
 use App\Modules\Governance\Models\Term;
 use App\Modules\Membership\Enums\MemberStatus;
+use App\Modules\Organization\Enums\OrganizationType;
 use App\Modules\Organization\Models\Organization;
+use App\Support\DomainError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -53,6 +56,10 @@ class BoardController extends Controller
     public function head(Request $request, Organization $organization): JsonResponse
     {
         Gate::authorize('appointHead', [BoardAssignment::class, $organization]);
+        // Ketua chapter hanya lewat klaim pengakuan, agar selalu melewati moderasi (keputusan 6A-2).
+        if ($organization->type === OrganizationType::Chapter) {
+            throw new DomainError('use_head_claim', 'Ketua chapter diakui lewat klaim pengakuan ketua.', 409);
+        }
         $data = $request->validate([
             'member_number' => ['required', 'string', 'max:32'],
             'mandate_basis' => ['required', 'string', 'max:2000'],
@@ -68,7 +75,8 @@ class BoardController extends Controller
 
     public function assign(Request $request, Term $term): JsonResponse
     {
-        Gate::authorize('create', [BoardAssignment::class, $term->organization]);
+        $position = Position::query()->where('organization_id', $term->organization_id)->find((int) $request->input('position_id'));
+        Gate::authorize($position?->isSupervisory() ? 'manageSupervisory' : 'create', [BoardAssignment::class, $term->organization]);
         $data = $request->validate([
             'position_id' => ['required', 'integer'],
             'member_number' => ['required', 'string', 'max:32'],
@@ -77,6 +85,18 @@ class BoardController extends Controller
         ]);
 
         return $this->created($this->board->assign($term, $data, $request->user()));
+    }
+
+    public function replace(Request $request, BoardAssignment $assignment): JsonResponse
+    {
+        Gate::authorize('end', $assignment);
+        $data = $request->validate([
+            'member_number' => ['required', 'string', 'max:32'],
+            'reason' => ['required', 'string', 'max:2000'],
+            'mandate_basis' => ['sometimes', 'string', 'max:2000'],
+        ]);
+
+        return $this->created($this->board->replace($assignment, $data, $request->user()));
     }
 
     public function end(Request $request, BoardAssignment $assignment): JsonResponse

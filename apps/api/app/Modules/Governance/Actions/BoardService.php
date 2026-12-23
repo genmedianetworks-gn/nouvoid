@@ -41,7 +41,10 @@ class BoardService
 
             $position = $this->headPosition($organization, $data['position_name'] ?? 'Ketua', $actor);
 
-            return $this->record($term, $position, $this->eligible($data['member_number'], $organization), $startsOn, $data, $actor);
+            $member = $this->eligible($data['member_number'], $organization);
+            $this->requireSeparation($term, $position, $member);
+
+            return $this->record($term, $position, $member, $startsOn, $data, $actor);
         });
     }
 
@@ -72,8 +75,41 @@ class BoardService
             if (BoardAssignment::query()->where(['term_id' => $term->id, 'position_id' => $position->id, 'member_profile_id' => $member->id, 'status' => 'aktif'])->exists()) {
                 throw new DomainError('already_assigned', 'Anggota sudah memegang jabatan ini.', 409);
             }
+            $this->requireSeparation($term, $position, $member);
 
             return $this->record($term, $position, $member, $startsOn, $data, $actor);
+        });
+    }
+
+    /** Pengganti antar waktu: penugasan lama diakhiri, penugasan baru dibuat. Keduanya tetap tersimpan. */
+    public function replace(BoardAssignment $assignment, array $data, User $actor): BoardAssignment
+    {
+        return DB::transaction(function () use ($assignment, $data, $actor) {
+            $organization = Organization::query()->lockForUpdate()->findOrFail($assignment->organization_id);
+            $this->requireRunning($organization);
+            if ($assignment->is_head && $organization->type === OrganizationType::Chapter) {
+                throw new DomainError('use_head_claim', 'Ketua chapter diganti lewat klaim pengakuan ketua.', 409);
+            }
+
+            $old = BoardAssignment::query()->findOrFail($assignment->id);
+            $term = Term::query()->lockForUpdate()->findOrFail($old->term_id);
+            if ($term->status !== 'aktif' || $term->isExpired(EffectivePermissions::today())) {
+                throw new DomainError('term_closed', 'Periode ini tidak menerima penugasan.', 409);
+            }
+            $member = $this->eligible($data['member_number'], $organization);
+            if ($member->id === $old->member_profile_id) {
+                throw new DomainError('already_assigned', 'Penggantinya harus orang lain.', 409);
+            }
+
+            $this->end($old, $data['reason'], $actor);
+            $position = $old->position;
+            $this->requireSeparation($term, $position, $member);
+            if (BoardAssignment::query()->where(['term_id' => $term->id, 'position_id' => $position->id, 'member_profile_id' => $member->id, 'status' => 'aktif'])->exists()) {
+                throw new DomainError('already_assigned', 'Anggota sudah memegang jabatan ini.', 409);
+            }
+
+            return $this->record($term, $position, $member, max(EffectivePermissions::today(), $term->starts_on->toDateString()),
+                ['mandate_basis' => $data['mandate_basis'] ?? null, 'replaces_assignment_id' => $old->id], $actor);
         });
     }
 
@@ -103,10 +139,21 @@ class BoardService
             'position_id' => $position->id, 'is_head' => $position->is_head,
             'member_profile_id' => $member->id, 'starts_on' => $startsOn, 'status' => 'aktif',
             'mandate_basis' => $data['mandate_basis'] ?? null, 'created_by' => $actor->id,
+            'replaces_assignment_id' => $data['replaces_assignment_id'] ?? null,
         ]);
         AuditLog::record($actor, 'assignment.created', $assignment, $term->organization_id);
 
         return $assignment;
+    }
+
+    /** Dewan pengawas dan pengurus harian tidak dirangkap dalam satu periode. */
+    private function requireSeparation(Term $term, Position $position, MemberProfile $member): void
+    {
+        $held = BoardAssignment::query()->where('term_id', $term->id)->where('member_profile_id', $member->id)
+            ->where('status', 'aktif')->with('position.unit')->get();
+        if ($held->contains(fn (BoardAssignment $a) => $a->position->isSupervisory() !== $position->isSupervisory())) {
+            throw new DomainError('supervisory_conflict', 'Dewan pengawas tidak boleh merangkap pengurus harian.', 409);
+        }
     }
 
     private function openTerm(Organization $organization, ?array $data, User $actor): Term

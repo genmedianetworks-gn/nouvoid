@@ -69,7 +69,7 @@ class RegistrationAccess
 
     private function officerships(User $user): Collection
     {
-        return $this->permissions->grants($user)
+        return $this->permissions->officerGrants($user)
             ->filter(fn (array $grant) => $this->permissions->isRunning($grant['assignment']->organization));
     }
 }

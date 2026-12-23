@@ -8,6 +8,7 @@ use App\Modules\Governance\Models\Term;
 use App\Modules\Organization\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class TermController extends Controller
@@ -46,6 +47,14 @@ class TermController extends Controller
         ]);
 
         return response()->json(['data' => GovernanceResource::term($this->terms->update($term, $data, $request->user()))]);
+    }
+
+    public function destroy(Request $request, Term $term): Response
+    {
+        Gate::authorize('update', $term);
+        $this->terms->delete($term, $request->user());
+
+        return response()->noContent();
     }
 
     public function activate(Request $request, Term $term): JsonResponse

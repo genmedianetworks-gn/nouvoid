@@ -108,31 +108,27 @@ class ApiTest extends GovernanceTestCase
         $this->postJson("/api/v1/terms/{$draft}/activate")->assertForbidden();
     }
 
-    public function test_the_regional_recognizes_a_chapter_head_and_the_old_board_stays_readable(): void
+    public function test_the_centre_recognizes_a_regional_head_and_the_old_board_stays_readable(): void
     {
-        $regionalHead = $this->officer($this->west, 'ketua_regional');
-        $this->assign($this->position($this->chapterA, 'bendahara_chapter'), $this->term($this->chapterA, [
+        $centre = $this->officer($this->national, 'ketua_pusat');
+        $this->assign($this->position($this->west, 'bendahara_regional'), $this->term($this->west, [
             'name' => 'Lama', 'starts_on' => '2024-01-01', 'ends_on' => '2025-12-31',
         ]), $this->member());
         $member = $this->member();
-        $this->actingAs($regionalHead);
-        $url = "/api/v1/organizations/{$this->chapterA->id}/head";
+        $this->actingAs($centre);
+        $url = "/api/v1/organizations/{$this->west->id}/head";
 
         $this->postJson($url, ['member_number' => $member->member_number])->assertStatus(422);
-        $this->postJson($url, ['member_number' => $member->member_number, 'mandate_basis' => 'Rapat chapter'])
+        $this->postJson($url, ['member_number' => $member->member_number, 'mandate_basis' => 'Musyawarah'])
             ->assertStatus(422)->assertJsonPath('code', 'term_required');
-        $this->postJson($url, ['member_number' => $member->member_number, 'mandate_basis' => 'Rapat chapter', 'term' => self::TERM])
+        $this->postJson($url, ['member_number' => $member->member_number, 'mandate_basis' => 'Musyawarah', 'term' => self::TERM])
             ->assertCreated()->assertJsonPath('data.position', 'Ketua');
 
         $this->postJson($url, ['member_number' => $this->member()->member_number, 'mandate_basis' => 'x'])
             ->assertStatus(409)->assertJsonPath('code', 'head_exists');
         $this->assertSame('selesai', Term::query()->where('name', 'Lama')->value('status'));
-        $this->assertSame(2, BoardAssignment::query()->where('organization_id', $this->chapterA->id)->count());
+        $this->assertSame(2, BoardAssignment::query()->where('organization_id', $this->west->id)->count());
         $this->actingAs($member->user)->getJson('/api/v1/me/permissions')->assertJsonCount(1, 'data');
-
-        $this->actingAs($regionalHead)->postJson("/api/v1/organizations/{$this->chapterEast->id}/head", [
-            'member_number' => $this->member($this->chapterEast)->member_number, 'mandate_basis' => 'x', 'term' => self::TERM,
-        ])->assertForbidden();
     }
 
     public function test_officers_must_come_from_the_right_area(): void
@@ -202,7 +198,7 @@ class ApiTest extends GovernanceTestCase
 
         $response = $this->actingAs($visitor)->getJson($url)->assertOk()->assertJsonCount(1, 'data.assignments');
         $this->assertSame(
-            ['id', 'position', 'unit', 'level', 'member_name', 'starts_on', 'ends_on'],
+            ['id', 'position', 'unit', 'level', 'member_name', 'supervisory', 'replaces_assignment_id', 'starts_on', 'ends_on'],
             array_keys($response->json('data.assignments.0')),
         );
         foreach ([$head->email, $head->memberProfile->member_number] as $secret) {

@@ -55,7 +55,7 @@ class ReportAccess
     {
         $profile = $user?->memberProfile;
         $member = $profile?->status === MemberStatus::Active;
-        $grants = $user === null ? collect() : $this->permissions->grants($user);
+        $grants = $user === null ? collect() : $this->permissions->officerGrants($user);
         $central = $grants->contains(fn (array $g) => $g['assignment']->organization->type === OrganizationType::National);
         $chapter = $member ? $profile->activeMembership?->organization_id : null;
 
