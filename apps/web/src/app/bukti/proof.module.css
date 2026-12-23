@@ -1,9 +1,4 @@
 .page {
-  --surface: #ffffff;
-  --text: #171717;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --blue: #2323b0;
   max-width: 480px;
   min-height: 100vh;
   margin: 0 auto;
@@ -11,18 +6,17 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  color: var(--text);
   overflow-wrap: anywhere;
 }
 
 .title {
-  font-size: 22px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
 }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -61,7 +55,8 @@
 .form textarea {
   min-height: 48px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--separator);
   border-radius: 12px;
   font: inherit;
 }
@@ -71,7 +66,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--blue);
+  background: var(--primary);
   color: #ffffff;
   font: inherit;
 }
@@ -81,8 +76,8 @@
 }
 
 .page .secondary {
-  background: #e8eafd;
-  color: #14147a;
+  background: var(--primary-light);
+  color: var(--primary-dark);
 }
 
 .facts {
@@ -117,4 +112,20 @@
   min-height: 0;
   width: 20px;
   height: 20px;
+}
+
+.menu {
+  list-style: none;
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--separator);
+}
+
+.menu li:last-child a {
+  border-bottom: 0;
 }

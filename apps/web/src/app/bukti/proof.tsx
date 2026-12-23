@@ -1,13 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   api,
   ApiError,
   type Me,
   type Motorcycle,
-  type Organization,
-  type Page,
   type Profile,
 } from "@/lib/api";
 import { setToken, useToken } from "./session";
@@ -21,7 +20,7 @@ export function Proof() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Pembuktian Stage 1A</h1>
+      <h1 className={styles.title}>Akun saya</h1>
       {token ? (
         <Account
           key={token}
@@ -36,9 +35,16 @@ export function Proof() {
           <p>Belum masuk.</p>
           {notice && <p role="status">{notice}</p>}
           <LoginForm onDone={() => setNotice(null)} />
+          <p>
+            <Link href="/daftar">Buat akun baru</Link> · <Link href="/lupa-password">Lupa password</Link>
+          </p>
         </Card>
       )}
-      <Organizations />
+      {token && (
+        <p>
+          <Link href="/akun/hapus">Hapus akun</Link>
+        </p>
+      )}
     </main>
   );
 }
@@ -207,49 +213,3 @@ function MemberDetail({ token }: { token: string }) {
   );
 }
 
-function Organizations() {
-  const [page, setPage] = useState(1);
-  const organizations = useLoad(`organizations-${page}`, () =>
-    api<Page<Organization>>(`/organizations?page=${page}`),
-  );
-
-  return (
-    <Card title="Daftar organisasi">
-      <Loaded {...organizations}>
-        {({ data, meta }) =>
-          data.length === 0 ? (
-            <p>Belum ada organisasi.</p>
-          ) : (
-            <>
-              <ul className={styles.list}>
-                {data.map((o) => (
-                  <li key={o.id}>
-                    <strong>{o.name}</strong>
-                    <span className={styles.muted}>
-                      {o.type} · {o.status}
-                      {o.parent ? ` · di bawah ${o.parent.name}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {meta.last_page > 1 && (
-                <div className={styles.pager}>
-                  <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                    Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page === meta.last_page}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Berikutnya
-                  </button>
-                </div>
-              )}
-            </>
-          )
-        }
-      </Loaded>
-    </Card>
-  );
-}
