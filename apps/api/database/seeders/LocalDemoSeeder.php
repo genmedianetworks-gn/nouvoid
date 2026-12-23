@@ -69,7 +69,7 @@ class LocalDemoSeeder extends Seeder
 
     public function run(): void
     {
-        if (! app()->environment('local')) {
+        if (! $this->allowed()) {
             return;
         }
 
@@ -104,6 +104,11 @@ class LocalDemoSeeder extends Seeder
             $this->packages($chapter);
             $this->doorprize();
         });
+    }
+
+    protected function allowed(): bool
+    {
+        return app()->environment('local');
     }
 
     /** Pengurus contoh: pusat, regional, dan dua chapter, dengan nama jabatan bebas. */

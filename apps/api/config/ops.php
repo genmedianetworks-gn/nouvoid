@@ -7,6 +7,9 @@ return [
     // Tanggal WIB (YYYY-MM-DD) tagihan pertama boleh terbit; kosong = sudah terbuka.
     'billing_opens_on' => env('BILLING_OPENS_ON'),
 
+    // Alamat dasar akun contoh di staging (nama+peran@domain).
+    'staging_tester_email' => env('STAGING_TESTER_EMAIL'),
+
     // true di server: health check gagal bila scheduler tidak berdetak.
     'require_scheduler' => (bool) env('HEALTH_REQUIRE_SCHEDULER', env('APP_ENV') === 'production'),
 
