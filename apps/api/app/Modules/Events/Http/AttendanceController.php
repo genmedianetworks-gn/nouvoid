@@ -97,7 +97,7 @@ class AttendanceController extends Controller
         return response()->json([
             'data' => collect($page->items())->map(fn (EventRegistration $r) => $this->row($r)),
             'summary' => [
-                'registered' => $event->registrations()->where('status', '!=', 'batal')->count(),
+                'registered' => $event->registrations()->whereNotIn('status', ['batal', 'dikembalikan', 'menunggu_bayar'])->count(),
                 'attended' => $event->registrations()->where('status', 'hadir')->count(),
             ],
             'meta' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],

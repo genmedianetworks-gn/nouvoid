@@ -46,7 +46,7 @@ class Attendance
             if ($registration->status === 'batal') {
                 return $registration;
             }
-            if ($registration->status !== 'terdaftar' || ! in_array($event->status, Event::OPEN, true)) {
+            if ($registration->ticket_type_id !== null || $registration->status !== 'terdaftar' || ! in_array($event->status, Event::OPEN, true)) {
                 throw new DomainError('not_cancellable', 'Pendaftaran ini tidak bisa dibatalkan lagi.', 409);
             }
             $registration->update(['status' => 'batal', 'cancelled_at' => now()]);
@@ -76,7 +76,10 @@ class Attendance
                 throw new DomainError('invalid_checkin_code', 'Kode tidak dikenal untuk event ini.');
             }
             $registration = EventRegistration::query()->lockForUpdate()->findOrFail($found->id);
-            if ($registration->status === 'batal') {
+            if ($registration->status === 'menunggu_bayar') {
+                throw new DomainError('ticket_not_paid', 'Tiket ini belum lunas.', 409);
+            }
+            if (in_array($registration->status, ['batal', 'dikembalikan'], true)) {
                 throw new DomainError('not_checkinable', 'Pendaftaran ini sudah dibatalkan.', 409);
             }
             if ($registration->status === 'hadir') {
@@ -109,6 +112,10 @@ class Attendance
             }
             if (! in_array($event->status, Event::OPEN, true)) {
                 throw new DomainError('event_not_open', 'Daftar hadir event ini tidak sedang dibuka.', 409);
+            }
+
+            if ($event->mode === 'berbayar') {
+                throw new DomainError('paid_event', 'Event ini berbayar. Beli tiket lewat akun.', 409);
             }
 
             $phone = $attributes['phone_hash'] ?? null;

@@ -21,7 +21,7 @@ export function Detail({ id }: { id: string }) {
               <dt>Lokasi</dt>
               <dd>{event.location}</dd>
               <dt>Biaya</dt>
-              <dd>Gratis</dd>
+              <dd>{event.mode === "berbayar" ? "Berbayar, beli tiket lewat aplikasi" : "Gratis"}</dd>
               <dt>Terdaftar</dt>
               <dd>
                 {event.seats_taken}
@@ -31,7 +31,7 @@ export function Detail({ id }: { id: string }) {
             {event.description && <p>{event.description}</p>}
             {event.cancel_reason && <p role="status">Dibatalkan: {event.cancel_reason}</p>}
           </Card>
-          {token ? (
+          {event.mode === "berbayar" ? null : token ? (
             <Member token={token} event={event} changed={changed} version={version} />
           ) : (
             <Guest event={event} changed={changed} />
@@ -42,7 +42,11 @@ export function Detail({ id }: { id: string }) {
             {(event.can_budget || event.can_view_cash) && <Link href={`/event/${id}/anggaran`}>Anggaran</Link>}{" "}
             {(event.can_view_cash || event.can_submit_expense) && <Link href={`/event/${id}/pengeluaran`}>Kas dan pengeluaran</Link>}{" "}
             {(event.can_view_cash || event.can_record_income) && <Link href={`/event/${id}/pemasukan`}>Pemasukan</Link>}{" "}
-            <Link href={`/event/${id}/laporan`}>Laporan</Link>
+            <Link href={`/event/${id}/laporan`}>Laporan</Link> <Link href={`/event/${id}/sponsor`}>Sponsor</Link>{" "}
+            {(event.mode === "berbayar" || event.can_change_mode) && <Link href={`/event/${id}/berbayar`}>Berbayar dan tiket</Link>}{" "}
+            {(event.can_attend || event.can_view_cash || event.can_record_refund) && (
+              <Link href={`/event/${id}/penjualan`}>Penjualan dan pengembalian</Link>
+            )}
           </p>
           <Manage token={token} event={event} changed={changed} />
         </>

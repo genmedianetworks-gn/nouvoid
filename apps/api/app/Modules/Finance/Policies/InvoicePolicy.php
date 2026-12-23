@@ -17,6 +17,6 @@ class InvoicePolicy
 
     public function pay(User $user, Invoice $invoice): bool
     {
-        return $this->access->isPayer($user, $invoice);
+        return $this->access->isPayer($user, $invoice) || $this->access->represents($user, $invoice);
     }
 }

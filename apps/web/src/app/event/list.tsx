@@ -26,7 +26,7 @@ function Events({ rows }: { rows: EventSummary[] }) {
             {TYPE_LABELS[event.type]} · {event.organization.name} · {wib(event.starts_at)}
           </span>
           <span className={styles.muted}>
-            {EVENT_STATUS[event.status]} · gratis
+            {EVENT_STATUS[event.status]} · {event.mode}
             {event.seats_left !== null && ` · sisa ${event.seats_left} kursi`}
           </span>
         </li>
@@ -71,7 +71,8 @@ function Mine({ token }: { token: string }) {
       <Loaded {...managed}>
         {(result) => (
           <>
-            {result.can_create_for.length > 0 && <Link href="/event/baru">Buat event baru</Link>}
+            {result.can_create_for.length > 0 && <Link href="/event/baru">Buat event baru</Link>}{" "}
+            <Link href="/persetujuan-event">Persetujuan event berbayar</Link> <Link href="/sponsor-saya">Sponsorship saya</Link>
             <Events rows={result.data} />
           </>
         )}

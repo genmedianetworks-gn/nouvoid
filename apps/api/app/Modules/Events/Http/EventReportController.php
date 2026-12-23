@@ -113,6 +113,11 @@ class EventReportController extends Controller
             unset($content['last_entry_id']);
         }
 
+        // Pemindahan sisa dana terjadi sesudah terbit, jadi ditambahkan saat dibaca.
+        if ($published && ($transfers = $this->builder->surplusTransfers($event)) !== []) {
+            $content['surplus_transfers'] = $transfers;
+        }
+
         return $this->head($report) + [
             'full' => $full,
             'changed_since_publish' => $changed,

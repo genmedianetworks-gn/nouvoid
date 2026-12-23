@@ -3,6 +3,8 @@
 namespace App\Modules\Finance\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Events\Models\Sponsorship;
+use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Governance\EffectivePermissions;
@@ -29,7 +31,10 @@ class InvoiceController extends Controller
 
         $page = Invoice::query()
             ->where(fn ($q) => $q->whereIn('payer_organization_id', $organizations)
-                ->orWhere('payer_user_id', $user->id)
+                // Tagihan sponsor mengikuti akun yang ditautkan sekarang, bukan saat tagihan terbit.
+                ->orWhere(fn ($w) => $w->where('payer_user_id', $user->id)->where('purpose', '!=', InvoicePurpose::Sponsorship))
+                ->orWhere(fn ($w) => $w->where('purpose', InvoicePurpose::Sponsorship)
+                    ->whereIn('reference_id', Sponsorship::query()->where('sponsor_user_id', $user->id)->select('id')))
                 ->when($profile, fn ($q) => $q->orWhere('payer_member_profile_id', $profile)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->with(['organization', 'payerOrganization', 'payerMember', 'payerUser'])

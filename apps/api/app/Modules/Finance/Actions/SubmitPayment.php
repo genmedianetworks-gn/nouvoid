@@ -49,6 +49,10 @@ class SubmitPayment
                 if (! $late && ! $invoice->allows_partial && $data['amount'] < $invoice->outstanding()) {
                     throw new DomainError('partial_not_allowed', 'Tagihan ini harus dibayar penuh.');
                 }
+                // Uang event tidak punya aturan pengembalian lebih bayar, jadi ditolak sejak unggah.
+                if (! $late && $invoice->purpose->isEventMoney() && $data['amount'] > $invoice->outstanding()) {
+                    throw new DomainError('overpayment_not_allowed', 'Nominal melebihi sisa tagihan.');
+                }
                 if ($proof !== null && $proof->invoice_id !== $invoice->id) {
                     throw $this->proofUsed();
                 }

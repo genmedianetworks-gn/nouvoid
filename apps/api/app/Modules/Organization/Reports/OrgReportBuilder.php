@@ -23,6 +23,7 @@ class OrgReportBuilder
         'registrasi_member' => 'Registrasi anggota', 'perpanjangan' => 'Perpanjangan keanggotaan',
         'registrasi_chapter' => 'Pemasukan dari chapter', 'iuran_tahunan_chapter' => 'Pemasukan dari chapter',
         'langganan_mitra' => 'Langganan mitra', 'layanan_mitra' => 'Layanan mitra', 'pesanan' => 'Penjualan merchandise',
+        'sponsor' => 'Sponsor event', 'tiket_event' => 'Tiket event',
     ];
 
     public function build(Organization $organization, string $kind, string $start, string $end): array
@@ -92,7 +93,13 @@ class OrgReportBuilder
                 'profit' => (int) $shop->sum('income') - (int) $shop->sum('expense'),
             ],
             'last_entry_id' => (int) LedgerEntry::query()->whereIn('financial_account_id', $accounts->modelKeys())->max('id'),
-        ];
+        ] + array_filter([
+            // Uang pindah dari kas event ke kas umum: ditampilkan terpisah, bukan pendapatan.
+            'event_surplus_transfers' => $rows
+                ->filter(fn (array $r) => $r['entry']->category === 'sisa_dana_event' && $r['entry']->direction === 'masuk')
+                ->map(fn (array $r) => ['date' => $r['entry']->entry_date->toDateString(), 'description' => $r['entry']->description, 'amount' => $r['entry']->amount])
+                ->values()->all(),
+        ]);
     }
 
     /** Uang dari chapter jadi satu baris tanpa rincian apa pun; iuran regional tampil per regional. */

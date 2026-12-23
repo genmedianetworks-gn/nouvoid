@@ -26,7 +26,7 @@ class IssueInvoice
     /** $amount hanya untuk tagihan tanpa tarif tetap, misalnya total pesanan. */
     public function handle(
         Organization $recipient,
-        User|MemberProfile|Organization $payer,
+        User|MemberProfile|Organization|null $payer,
         InvoicePurpose $purpose,
         string $referenceType,
         int $referenceId,
@@ -37,10 +37,12 @@ class IssueInvoice
         ?FeeSchedule $schedule = null,
         ?CarbonInterface $dueAt = null,
         bool $expires = false,
+        ?FinancialAccount $account = null,
+        bool $allowsPartial = false,
     ): Invoice {
         // Jumlah periode hanya ikut bila lebih dari satu, agar sidik tagihan lama tetap sama.
         $fingerprint = hash('sha256', json_encode([
-            $recipient->id, $payer::class, $payer->id, $purpose->value, $referenceType, $referenceId, $amount,
+            $recipient->id, $payer === null ? null : $payer::class, $payer?->id, $purpose->value, $referenceType, $referenceId, $amount,
             ...($periods === 1 ? [] : [$periods]),
         ]));
 
@@ -51,7 +53,7 @@ class IssueInvoice
         $this->checkParties($recipient, $payer, $purpose);
 
         try {
-            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods, $schedule, $dueAt, $expires) {
+            return DB::transaction(function () use ($recipient, $payer, $purpose, $referenceType, $referenceId, $idempotencyKey, $amount, $actor, $fingerprint, $periods, $schedule, $dueAt, $expires, $account, $allowsPartial) {
                 // Iuran membawa tarif dan jatuh temponya sendiri: pemilik tarif bisa beda dari penerima.
                 $schedule ??= $amount === null ? FeeSchedule::current($recipient, $purpose) : null;
                 $total = $amount ?? ($schedule === null ? null : $schedule->amount * $periods);
@@ -62,9 +64,10 @@ class IssueInvoice
                     throw new DomainError('invalid_amount', 'Nominal tagihan harus lebih dari nol.');
                 }
 
-                $account = FinancialAccount::query()->where('organization_id', $recipient->id)
-                    ->where('type', $purpose->accountType())->where('status', 'aktif')->first()
-                    ?? throw new DomainError('account_not_set', 'Organisasi penerima belum punya rekening tujuan.');
+                // Kas event ada satu per event, jadi pemanggil menunjuknya langsung.
+                $account ??= $purpose->isEventMoney() ? null : FinancialAccount::query()->where('organization_id', $recipient->id)
+                    ->where('type', $purpose->accountType())->where('status', 'aktif')->first();
+                $account ?? throw new DomainError('account_not_set', 'Organisasi penerima belum punya rekening tujuan.');
 
                 $days = $schedule?->due_days ?? RuleSetting::int('invoice.default_due_days');
                 $due = $dueAt ?? now('Asia/Jakarta')->addDays($days)->endOfDay()->startOfSecond();
@@ -86,7 +89,7 @@ class IssueInvoice
                     'fee_schedule_id' => $schedule?->id,
                     'amount' => $total,
                     // Registrasi tidak bisa dicicil.
-                    'allows_partial' => ! $purpose->isRegistration() && ($schedule?->allows_partial ?? false),
+                    'allows_partial' => $allowsPartial || (! $purpose->isRegistration() && ($schedule?->allows_partial ?? false)),
                     'status' => InvoiceStatus::Issued,
                     'due_at' => $due->utc(),
                     // Tagihan iuran tidak pernah kedaluwarsa.
@@ -116,11 +119,13 @@ class IssueInvoice
         return $invoice;
     }
 
-    private function checkParties(Organization $recipient, User|MemberProfile|Organization $payer, InvoicePurpose $purpose): void
+    private function checkParties(Organization $recipient, User|MemberProfile|Organization|null $payer, InvoicePurpose $purpose): void
     {
         $expected = $purpose->payerOrganizationType();
         // Pendaftar, mitra, dan pembeli merchandise membayar atas nama akunnya.
         $payerFits = match (true) {
+            $purpose->isEventMoney() => $payer instanceof User || ($payer === null && $purpose === InvoicePurpose::Sponsorship),
+            $payer === null => false,
             $payer instanceof User => $purpose->isRegistration() || $purpose->isPartner() || $purpose === InvoicePurpose::Order,
             $purpose->isPartner(), $purpose === InvoicePurpose::Order => false,
             $expected === null => $payer instanceof MemberProfile,

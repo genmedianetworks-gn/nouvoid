@@ -25,9 +25,9 @@ class CloseInvoice
      */
     public function expireOverdue(): int
     {
-        // Tagihan pesanan ditutup bersama pelepasan stoknya (orders:release-expired).
+        // Tagihan pesanan dan tiket ditutup bersama pelepasan tahanannya.
         return Invoice::query()->where('status', InvoiceStatus::Issued)->where('expires_at', '<', now())
-            ->where('purpose', '!=', InvoicePurpose::Order)->get()
+            ->whereNotIn('purpose', [InvoicePurpose::Order, InvoicePurpose::Ticket])->get()
             ->filter(fn (Invoice $invoice) => $this->close($invoice, InvoiceStatus::Expired, null) !== null)
             ->count();
     }

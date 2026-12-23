@@ -35,4 +35,5 @@ enum Permission: string
     case RecordDecisions = 'decisions.record';
     case ReviewAppeals = 'appeals.review';
     case ManageElections = 'elections.organize';
+    case ApprovePaidEvents = 'events.approve_paid';
 }

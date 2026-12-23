@@ -11,6 +11,7 @@ export type EventSummary = {
   location: string;
   starts_at: string;
   status: string;
+  mode: 'gratis' | 'berbayar';
   quota: number | null;
   seats_taken: number;
 };

@@ -68,7 +68,7 @@ class Reports
             if ($account = $event->cash()->first()) {
                 $this->ledger->lock($account->id);
             }
-            if ($this->pending($event) !== []) {
+            if ($this->pending($event) !== [] || app(EventMoney::class)->hasUnfinished($event)) {
                 throw new DomainError('report_has_pending_items', 'Masih ada pengeluaran atau pembalikan yang belum selesai.', 409);
             }
 

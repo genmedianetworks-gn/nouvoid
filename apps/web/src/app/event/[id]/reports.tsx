@@ -64,6 +64,21 @@ function Inner({ event, token, changed, version }: { event: EventDetail; token: 
   );
 }
 
+function ProofLink({ id }: { id: number }) {
+  return (
+    <button
+      type="button"
+      className={styles.secondary}
+      onClick={async () => {
+        const result = await api<{ data: { url: string } }>(`/sponsorship-public-proofs/${id}/url`);
+        window.open(result.data.url, "_blank", "noopener");
+      }}
+    >
+      Lihat bukti
+    </button>
+  );
+}
+
 function Content({ id, token, changed }: { id: number; token: string; changed: () => void }) {
   const report = useLoad(`report-${id}`, () => api<{ data: Report }>(`/event-reports/${id}`, { token }));
 
@@ -84,7 +99,7 @@ function Content({ id, token, changed }: { id: number; token: string; changed: (
             <dl className={styles.facts}>
               <dt>Subsidi internal</dt>
               <dd>{rupiah(content.summary.subsidy)}</dd>
-              <dt>Donasi dan pemasukan lain</dt>
+              <dt>Pemasukan (donasi, sponsor, tiket)</dt>
               <dd>{rupiah(content.summary.income)}</dd>
               <dt>Pengeluaran</dt>
               <dd>{rupiah(content.summary.expense)}</dd>
@@ -121,6 +136,51 @@ function Content({ id, token, changed }: { id: number; token: string; changed: (
                 </li>
               ))}
             </ul>
+            {content.sponsors && (
+              <>
+                <h3>Sponsor: {rupiah(content.sponsors.total)}</h3>
+                <ul className={styles.list}>
+                  {content.sponsors.rows.map((row, i) => (
+                    <li key={i}>
+                      {row.name} · {row.tier} · {rupiah(row.amount)}
+                      {row.payments.map((payment, j) => (
+                        <span key={j} className={styles.muted}>
+                          {payment.date} · {rupiah(payment.amount)} ·{" "}
+                          {payment.proof_id ? <ProofLink id={payment.proof_id} /> : "terverifikasi"}
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {content.sponsor_goods && (
+              <>
+                <h3>Sponsor barang/jasa (taksiran {rupiah(content.sponsor_goods.total)}, tidak masuk saldo)</h3>
+                <ul className={styles.list}>
+                  {content.sponsor_goods.rows.map((row, i) => (
+                    <li key={i}>
+                      {row.name} · {row.tier} · {rupiah(row.value)} · {row.date}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {content.tickets && (
+              <>
+                <h3>Tiket: {content.tickets.sold} terjual</h3>
+                <p>
+                  Nilai {rupiah(content.tickets.value)}, dikembalikan {rupiah(content.tickets.refunded_value)}, bersih{" "}
+                  {rupiah(content.tickets.net)}.
+                </p>
+              </>
+            )}
+            {content.surplus_transfers?.map((row, i) => (
+              <p key={i}>
+                Sisa dana {rupiah(row.amount)} dipindah ke kas umum pada {row.date}
+                {row.held_amount > 0 && `; ${rupiah(row.held_amount)} tetap di kas event sesuai perjanjian`}.
+              </p>
+            ))}
             {content.attendees && (
               <>
                 <h3>Peserta hadir</h3>

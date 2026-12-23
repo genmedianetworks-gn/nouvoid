@@ -58,6 +58,9 @@ class EventLifecycle
     public function move(User $user, Event $event, string $to, ?string $reason = null): Event
     {
         return DB::transaction(function () use ($user, $event, $to, $reason) {
+            if ($to === 'dibatalkan') {
+                app(EventMoney::class)->lockInvoices($event->id);
+            }
             $event = Event::query()->lockForUpdate()->findOrFail($event->id);
             if (! in_array($event->status, self::FROM[$to], true)) {
                 throw new DomainError('invalid_transition', "Event berstatus {$event->status} tidak bisa menjadi {$to}.", 409);
@@ -69,7 +72,8 @@ class EventLifecycle
             }
             if ($to === 'dibatalkan') {
                 $event->cancel_reason = $reason;
-                // Tidak ada pembayaran, jadi tidak ada pengembalian. Jejak check-in tetap tersimpan.
+                // Tiket lunas dan dana sponsor menjadi kewajiban pengembalian. Jejak check-in tetap tersimpan.
+                app(EventMoney::class)->cancelEvent($user, $event, (string) $reason);
                 $event->registrations()->whereIn('status', ['terdaftar', 'hadir'])
                     ->update(['status' => 'batal', 'cancelled_at' => now(), 'updated_at' => now()]);
                 $event->seats_taken = 0;

@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Actions;
 
 use App\Models\User;
 use App\Modules\Commerce\Actions\OrderPayments;
+use App\Modules\Events\Actions\EventMoney;
 use App\Modules\Finance\Dues\Actions\SettleDues;
 use App\Modules\Finance\Enums\InvoicePurpose;
 use App\Modules\Finance\Enums\InvoiceStatus;
@@ -27,11 +28,13 @@ class VerifyPayment
         try {
             return DB::transaction(function () use ($verifier, $payment, $bankReference) {
                 [$invoice, $payment] = $this->lockPending($verifier, $payment);
-                if (! $invoice->status->isOpen()) {
+                $money = app(EventMoney::class);
+                $late = ! $invoice->status->isOpen();
+                if ($late && ! $money->acceptsLate($invoice)) {
                     throw new DomainError('invoice_not_payable', 'Tagihan ini sudah tidak terbuka.', 409);
                 }
 
-                $applied = min($payment->amount, $invoice->outstanding());
+                $applied = $late ? 0 : min($payment->amount, $invoice->outstanding());
                 $before = $payment->attributesToArray();
                 $payment->update([
                     'status' => PaymentStatus::Verified, 'verified_by' => $verifier->id, 'verified_at' => now(),
@@ -41,7 +44,7 @@ class VerifyPayment
                 AuditLog::record($verifier, 'payment.verified', $payment, $invoice->organization_id, $before);
 
                 // Seluruh uang yang masuk dicatat, termasuk lebih bayar.
-                app(Ledger::class)->post([
+                app(Ledger::class)->post($money->ledgerColumns($invoice) + [
                     'financial_account_id' => $invoice->financial_account_id, 'entry_date' => $payment->transferred_on->toDateString(),
                     'direction' => 'masuk', 'amount' => $payment->amount, 'kind' => 'pembayaran',
                     'category' => $invoice->purpose->value, 'description' => "Pembayaran {$invoice->number}",
@@ -49,19 +52,22 @@ class VerifyPayment
                     'restricted' => in_array($invoice->purpose, [InvoicePurpose::ChapterRegistration, InvoicePurpose::ChapterAnnualDue], true),
                 ], $verifier);
 
-                $before = $invoice->attributesToArray();
-                $paid = $invoice->paid_amount + $applied;
-                $invoice->update([
-                    'paid_amount' => $paid,
-                    'status' => $paid === $invoice->amount ? InvoiceStatus::Paid : InvoiceStatus::Partial,
-                ]);
-                AuditLog::record($verifier, 'invoice.paid', $invoice, $invoice->organization_id, $before);
+                if (! $late) {
+                    $before = $invoice->attributesToArray();
+                    $paid = $invoice->paid_amount + $applied;
+                    $invoice->update([
+                        'paid_amount' => $paid,
+                        'status' => $paid === $invoice->amount ? InvoiceStatus::Paid : InvoiceStatus::Partial,
+                    ]);
+                    AuditLog::record($verifier, 'invoice.paid', $invoice, $invoice->organization_id, $before);
+                }
 
                 // Pemulihan iuran ikut transaksi ini: gagal satu, batal semua.
                 app(SettleDues::class)->verified($invoice, $verifier);
                 app(Subscriptions::class)->activate($invoice, $verifier);
                 app(Placements::class)->paid($invoice);
                 app(OrderPayments::class)->verified($invoice, $verifier);
+                $money->verified($invoice, $payment, $verifier);
 
                 return $payment;
             });

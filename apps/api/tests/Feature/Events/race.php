@@ -6,8 +6,14 @@ use App\Models\User;
 use App\Modules\Events\Actions\Attendance;
 use App\Modules\Events\Actions\EventLifecycle;
 use App\Modules\Events\Actions\Reports;
+use App\Modules\Events\Actions\Sponsorships;
+use App\Modules\Events\Actions\SurplusTransfers;
+use App\Modules\Events\Actions\Tickets;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\OrgReport;
+use App\Modules\Events\Models\Sponsorship;
+use App\Modules\Finance\Actions\VerifyPayment;
+use App\Modules\Finance\Models\Payment;
 use App\Support\DomainError;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
@@ -35,6 +41,14 @@ try {
         exit;
     } elseif ($action === 'cancel') {
         app(EventLifecycle::class)->move($user, Event::query()->findOrFail($subjectId), 'dibatalkan', 'Uji.');
+    } elseif ($action === 'buy') {
+        app(Tickets::class)->buy($user, Event::query()->findOrFail($subjectId), (int) $argv[4], 'Peserta', 'b-'.getmypid());
+    } elseif ($action === 'agree') {
+        app(Sponsorships::class)->agree($user, Sponsorship::query()->findOrFail($subjectId));
+    } elseif ($action === 'verify') {
+        app(VerifyPayment::class)->handle($user, Payment::query()->findOrFail($subjectId));
+    } elseif ($action === 'surplus') {
+        app(SurplusTransfers::class)->handle($user, Event::query()->findOrFail($subjectId), 's-'.getmypid());
     } else {
         app(Reports::class)->publish($user, OrgReport::query()->findOrFail($subjectId));
     }

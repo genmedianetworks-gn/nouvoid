@@ -67,6 +67,7 @@ class RoleSeeder extends Seeder
                 [Permission::ReviewAppeals, self::OWN],
                 // Musda: pusat membuat pemilihan dan menunjuk panitianya.
                 [Permission::ManageElections, self::CHILD],
+                [Permission::ApprovePaidEvents, self::CHILD],
                 $moderateAll, $categories,
             ], ['head' => true]],
             'bendahara_pusat' => ['Bendahara pusat', 'nasional', [...$treasurer, $decide], []],
@@ -92,6 +93,7 @@ class RoleSeeder extends Seeder
                 [Permission::ScreenChapterRegistrations, self::OWN],
                 [Permission::PartnerLocalInput, self::OWN],
                 [Permission::ManageEvents, self::OWN],
+                [Permission::ApprovePaidEvents, self::CHILD],
                 [Permission::SellMerchandise, self::OWN],
                 [Permission::ScreenChapterHeads, self::CHILD],
                 [Permission::ManageDocuments, self::OWN],

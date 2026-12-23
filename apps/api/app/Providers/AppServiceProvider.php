@@ -6,6 +6,7 @@ use App\Modules\Commerce\Console\ReleaseExpiredOrders;
 use App\Modules\Community\Console\ExpireListings;
 use App\Modules\Content\Console\PruneMedia;
 use App\Modules\Events\Console\PurgeGuestData;
+use App\Modules\Events\Console\ReleaseExpiredTickets;
 use App\Modules\Finance\Console\ExpireInvoices;
 use App\Modules\Finance\Console\ResolveVoting;
 use App\Modules\Finance\Dues\Console\EvaluateArrearsCommand;
@@ -75,11 +76,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         // Id yang bukan angka atau terlalu besar dijawab 404, bukan diteruskan ke database.
-        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport', 'product', 'variant', 'shippingRate', 'order', 'shipment', 'orderRefund'] as $parameter) {
+        foreach (['organization', 'unit', 'position', 'term', 'assignment', 'invoice', 'payment', 'account', 'expense', 'reversal', 'entry', 'approval', 'due', 'memberRegistration', 'chapterRegistration', 'forumCategory', 'thread', 'post', 'listing', 'violation', 'restriction', 'partner', 'partnerReview', 'placement', 'voucher', 'inquiry', 'claim', 'downgrade', 'event', 'committee', 'budgetLine', 'registration', 'receipt', 'income', 'orgReport', 'product', 'variant', 'shippingRate', 'order', 'shipment', 'orderRefund', 'tier', 'sponsorship', 'agreement', 'deliverable', 'publicProof', 'paidRequest', 'ticketType', 'eventRefund'] as $parameter) {
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class, PruneAccountCodes::class, ReleaseExpiredOrders::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class, ReleaseExpiredTickets::class, PruneAccountCodes::class, ReleaseExpiredOrders::class]);
 
         // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
         // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.

@@ -15,6 +15,7 @@ import {
 import { Failed, useSend } from './Forum';
 import { Attendance } from './MyAttendance';
 import { newKey } from './registration-types';
+import { TicketShop } from './Tickets';
 import { Button, Card, styles } from './ui';
 
 /** Muat ulang dari server; data lama tetap tampil selagi memuat. */
@@ -60,7 +61,7 @@ export function Events({ token }: { token: string | null }) {
             <Text style={styles.muted}>
               {event.organization.name} · {wib(event.starts_at)}
             </Text>
-            <Text style={styles.muted}>{EVENT_STATUS[event.status]} · gratis</Text>
+            <Text style={styles.muted}>{EVENT_STATUS[event.status]} · {event.mode === 'berbayar' ? 'berbayar' : 'gratis'}</Text>
           </Pressable>
         ))
       )}
@@ -89,10 +90,12 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
             {wib(data.starts_at)} di {data.location}
           </Text>
           <Text style={styles.text}>
-            Gratis · {data.seats_taken} terdaftar{data.quota !== null ? ` dari ${data.quota}` : ''}
+            {data.mode === 'berbayar' ? 'Berbayar' : 'Gratis'} · {data.seats_taken} terdaftar{data.quota !== null ? ` dari ${data.quota}` : ''}
           </Text>
           {data.description && <Text style={styles.muted}>{data.description}</Text>}
-          {token ? (
+          {data.mode === 'berbayar' ? (
+            <TicketShop token={token} event={data} />
+          ) : token ? (
             <Member token={token} event={data} changed={event.reload} />
           ) : (
             <Guest event={data} changed={event.reload} />

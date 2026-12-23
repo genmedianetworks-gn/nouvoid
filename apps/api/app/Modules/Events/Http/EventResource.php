@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Modules\Events\EventAccess;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Events\SponsorshipAccess;
 use App\Modules\Governance\Http\GovernanceResource;
+use App\Modules\Organization\Enums\OrganizationType;
 use Carbon\CarbonInterface;
 
 /** Bentuk jawaban event. Tombol yang boleh ditekan dihitung server, bukan client. */
@@ -43,7 +45,7 @@ class EventResource
         $data = $this->summary($event) + [
             'description' => $event->description,
             'cancel_reason' => $event->cancel_reason,
-            'registration_open' => $open && ($event->quota === null || $event->seats_taken < $event->quota),
+            'registration_open' => $open && $event->mode === 'gratis' && ($event->quota === null || $event->seats_taken < $event->quota),
         ];
         if ($user === null) {
             return $data;
@@ -75,6 +77,11 @@ class EventResource
             'can_submit_expense' => $hasCash && $this->access->canSubmitExpense($user, $event),
             'can_record_income' => $hasCash && $this->access->canHandleCash($user, $event),
             'can_compose_report' => $treasurer && in_array($event->status, ['selesai', 'dibatalkan', 'dilaporkan'], true),
+            'can_change_mode' => ($event->mode === 'berbayar' ? $manage : $edit) && in_array($event->status, ['draf', 'dibuka'], true)
+                && ! $event->registrations()->exists(),
+            'mode_needs_approval' => $event->organization->type !== OrganizationType::National,
+            'can_record_refund' => app(SponsorshipAccess::class)->canRefund($user, $event),
+            'can_transfer_surplus' => $treasurer && $hasCash && $event->status === 'dilaporkan',
         ];
     }
 

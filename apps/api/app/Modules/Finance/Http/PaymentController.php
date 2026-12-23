@@ -39,9 +39,9 @@ class PaymentController extends Controller
         $user = $request->user();
         $organizations = $permissions->ownOrganizationIds($user, Permission::VerifyPayments);
 
-        // Bukti pesanan memuat data pembeli: hanya untuk yang memang boleh memeriksanya.
+        // Bukti pesanan, tiket, dan sponsor hanya untuk yang memang boleh memeriksanya.
         $hidden = Payment::query()->where('status', PaymentStatus::Pending)
-            ->whereHas('invoice', fn ($q) => $q->whereIn('organization_id', $organizations)->where('purpose', InvoicePurpose::Order))
+            ->whereHas('invoice', fn ($q) => $q->whereIn('organization_id', $organizations)->whereIn('purpose', [InvoicePurpose::Order, InvoicePurpose::Sponsorship, InvoicePurpose::Ticket]))
             ->with('invoice.organization', 'invoice.payerUser')->get()
             ->reject(fn (Payment $payment) => $access->isVerifier($user, $payment->invoice))->pluck('id');
 

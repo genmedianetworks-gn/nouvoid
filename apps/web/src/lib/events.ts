@@ -10,6 +10,7 @@ export type EventSummary = {
   starts_at: string;
   ends_at: string;
   status: string;
+  mode: "gratis" | "berbayar";
   quota: number | null;
   seats_taken: number;
   seats_left: number | null;
@@ -36,6 +37,10 @@ export type EventDetail = EventSummary & {
   can_submit_expense?: boolean;
   can_record_income?: boolean;
   can_compose_report?: boolean;
+  can_change_mode?: boolean;
+  mode_needs_approval?: boolean;
+  can_record_refund?: boolean;
+  can_transfer_surplus?: boolean;
 };
 
 export type MyRegistration = {
@@ -113,6 +118,25 @@ export type Report = ReportHead & {
     expenses: (Money & { recipient_name: string })[];
     attendance: { registered: number; attended: number };
     attendees?: string[];
+    sponsors?: {
+      total: number;
+      rows: {
+        name: string;
+        tier: string;
+        amount: number;
+        returned: number;
+        payments: { date: string; amount: number; proof_id: number | null }[];
+      }[];
+    };
+    sponsor_goods?: { total: number; rows: { name: string; tier: string; value: number; date: string | null }[] };
+    tickets?: {
+      sold: number;
+      value: number;
+      refunded_value: number;
+      net: number;
+      rows: { name: string; price: number; sold: number; value: number; refunded_count: number; refunded_value: number }[];
+    };
+    surplus_transfers?: { date: string; amount: number; held_amount: number }[];
   };
 };
 
@@ -133,7 +157,14 @@ export const EVENT_STATUS: Record<string, string> = {
   dilaporkan: "Selesai dan dilaporkan",
 };
 
-export const ATTEND_STATUS: Record<string, string> = { terdaftar: "Terdaftar", hadir: "Hadir", batal: "Batal" };
+export const ATTEND_STATUS: Record<string, string> = {
+  terdaftar: "Terdaftar",
+  hadir: "Hadir",
+  batal: "Batal",
+  menunggu_bayar: "Menunggu bayar",
+  lunas: "Lunas",
+  dikembalikan: "Dikembalikan",
+};
 
 export const ROLE_LABELS: Record<string, string> = { ketua_panitia: "Ketua panitia", bendahara: "Bendahara", seksi: "Seksi" };
 

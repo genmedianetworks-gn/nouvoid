@@ -73,6 +73,9 @@ class EventTest extends EventTestCase
     public function test_mode_and_organizer_cannot_change_in_the_database(): void
     {
         $event = $this->event();
+        $this->move($event, 'open');
+        $this->rsvp($event)->assertCreated();
+        // Sejak Stage 7A mode boleh berubah, tetapi hanya sebelum ada pendaftar.
         $this->assertRejectedByDatabase('mode', fn () => DB::table('events')->where('id', $event)->update(['mode' => 'berbayar']));
         $this->assertRejectedByDatabase('tidak bisa diubah', fn () => DB::table('events')->where('id', $event)->update(['organization_id' => $this->chapterB->id]));
         $this->assertRejectedByDatabase('laporan terbit', fn () => DB::table('events')->where('id', $event)->update(['status' => 'dilaporkan']));

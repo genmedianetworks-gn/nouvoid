@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Http;
 
 use App\Models\User;
+use App\Modules\Events\Models\Sponsorship;
 use App\Modules\Finance\InvoiceAccess;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\Payment;
@@ -26,9 +27,10 @@ class FinanceResource
             'allows_partial' => $invoice->allows_partial,
             'due_at' => $invoice->due_at->setTimezone('Asia/Jakarta')->toIso8601String(),
             'organization' => GovernanceResource::organization($invoice->organization),
-            'payer_name' => $invoice->payerOrganization?->name ?? $invoice->payerMember?->full_name ?? $invoice->payerUser->name,
+            'payer_name' => $invoice->payerOrganization?->name ?? $invoice->payerMember?->full_name
+                ?? $invoice->payerUser?->name ?? Sponsorship::query()->whereKey($invoice->reference_id)->value('sponsor_name'),
             'has_pending_payment' => $invoice->hasPendingPayment(),
-            'can_pay' => $invoice->isPayable() && ! $invoice->hasPendingPayment() && $this->access->isPayer($user, $invoice),
+            'can_pay' => $invoice->isPayable() && ! $invoice->hasPendingPayment() && ($this->access->isPayer($user, $invoice) || $this->access->represents($user, $invoice)),
         ];
     }
 

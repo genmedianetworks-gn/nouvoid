@@ -33,6 +33,8 @@ class InterimRights
         'view_book' => ['cash.record'],
         'pay_approved_expense' => ['cash.record'],
         'ship_paid_order' => ['merchandise.sell'],
+        'record_event_refund' => ['cash.record'],
+        'upload_sponsor_proof' => ['cash.record'],
     ];
 
     /** @return Collection<int, array{organization: Organization, permissions: list<string>, abilities: list<string>, basis: string}> */

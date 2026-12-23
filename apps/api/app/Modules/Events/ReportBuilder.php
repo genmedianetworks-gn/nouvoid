@@ -3,6 +3,10 @@
 namespace App\Modules\Events;
 
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\Models\EventSurplusTransfer;
+use App\Modules\Events\Models\Sponsorship;
+use App\Modules\Events\Models\SponsorshipPublicProof;
+use App\Modules\Events\Models\TicketType;
 use App\Modules\Finance\Ledger;
 use App\Modules\Finance\Models\CashIncome;
 use App\Modules\Finance\Models\CashReceipt;
@@ -66,7 +70,8 @@ class ReportBuilder
         $account = $event->cash()->first();
 
         return [
-            'income' => $sum('pemasukan', 'masuk'),
+            // Pembayaran adalah uang sponsor dan tiket yang sudah diverifikasi.
+            'income' => $sum('pemasukan', 'masuk') + $sum('pembayaran', 'masuk'),
             'subsidy' => $sum('transfer', 'masuk'),
             'expense' => $sum('pengeluaran', 'keluar'),
             'balance' => $account ? $this->ledger->balance($account) : 0,
@@ -75,7 +80,8 @@ class ReportBuilder
 
     public function lastEntryId(Event $event): int
     {
-        return (int) $this->entries($event)->max('id');
+        // Pemindahan sisa dana terjadi sesudah terbit dan bukan alasan merevisi laporan.
+        return (int) $this->entries($event)->where('category', '!=', 'sisa_dana_event')->max('id');
     }
 
     /** Isi laporan lengkap; disimpan apa adanya saat terbit. */
@@ -88,7 +94,7 @@ class ReportBuilder
         $expenses = Expense::query()->whereIn('id', $expenseRows->map(fn (array $r) => $r['entry']->expense_id))->get()->keyBy('id');
         $incomeReceipts = CashReceipt::query()->whereIn('cash_income_id', $incomes->keys())->pluck('cash_income_id')->flip();
         $expenseReceipts = CashReceipt::query()->whereIn('expense_id', $expenses->keys())->pluck('expense_id')->flip();
-        $present = $event->registrations()->where('status', '!=', 'batal')->get();
+        $present = $event->registrations()->whereNotIn('status', ['batal', 'dikembalikan', 'menunggu_bayar'])->get();
         $attended = $present->where('status', 'hadir');
         $organization = $event->organization;
 
@@ -123,7 +129,89 @@ class ReportBuilder
             'attendance' => ['registered' => $present->count(), 'attended' => $attended->count()],
             'attendees' => $attended->pluck('display_name')->values()->all(),
             'last_entry_id' => $this->lastEntryId($event),
+        ] + array_filter([
+            // Baris sponsor dan tiket hanya ada bila event memang punya datanya.
+            'sponsors' => $this->sponsors($event),
+            'sponsor_goods' => $this->sponsorGoods($event),
+            'tickets' => $this->tickets($event),
+            'surplus_transfers' => $this->surplusTransfers($event),
+        ]);
+    }
+
+    /** Dana sponsor yang sudah diverifikasi, dikurangi pengembaliannya. */
+    public function sponsors(Event $event): array
+    {
+        $entries = $this->entries($event);
+        $money = $entries->where('kind', 'pembayaran')->whereNotNull('sponsorship_id');
+        if ($money->isEmpty()) {
+            return [];
+        }
+        $returned = $entries->where('kind', 'pembalik')->groupBy('reverses_entry_id')->map->sum('amount');
+        $proofs = SponsorshipPublicProof::query()->whereIn('payment_id', $money->pluck('payment_id'))->get()->keyBy('payment_id');
+        $rows = Sponsorship::query()->with('tier')->whereIn('id', $money->pluck('sponsorship_id'))->orderBy('id')->get()
+            ->map(function (Sponsorship $sponsorship) use ($money, $returned, $proofs) {
+                $own = $money->where('sponsorship_id', $sponsorship->id)->values();
+
+                return [
+                    'name' => $sponsorship->sponsor_name, 'tier' => $sponsorship->tier->name,
+                    'amount' => (int) $own->sum(fn (LedgerEntry $e) => $e->amount - (int) ($returned[$e->id] ?? 0)),
+                    'returned' => (int) $own->sum(fn (LedgerEntry $e) => (int) ($returned[$e->id] ?? 0)),
+                    'payments' => $own->map(fn (LedgerEntry $e) => [
+                        'date' => $e->entry_date->toDateString(), 'amount' => $e->amount,
+                        'proof_id' => $proofs[$e->payment_id]->id ?? null, 'verified' => true,
+                    ])->all(),
+                ];
+            })->all();
+
+        return ['rows' => $rows, 'total' => (int) array_sum(array_column($rows, 'amount'))];
+    }
+
+    /** Barang dan jasa: nilai taksiran, tidak pernah ikut saldo. */
+    public function sponsorGoods(Event $event): array
+    {
+        $rows = Sponsorship::query()->with(['tier', 'receipts'])->where('event_id', $event->id)->where('kind', 'barang_jasa')
+            ->where('status', '!=', 'batal')->where('received_amount', '>', 0)->orderBy('id')->get()
+            ->map(fn (Sponsorship $s) => [
+                'name' => $s->sponsor_name, 'tier' => $s->tier->name, 'value' => $s->received_amount,
+                'date' => $s->receipts->max('received_on')?->toDateString(),
+            ])->all();
+
+        return $rows === [] ? [] : ['rows' => $rows, 'total' => (int) array_sum(array_column($rows, 'value'))];
+    }
+
+    public function tickets(Event $event): array
+    {
+        $entries = $this->entries($event);
+        $money = $entries->where('kind', 'pembayaran')->whereNotNull('registration_id');
+        if ($event->mode !== 'berbayar' && $money->isEmpty()) {
+            return [];
+        }
+        $returned = $entries->where('kind', 'pembalik')->groupBy('reverses_entry_id')->map->sum('amount');
+        $typeOf = $event->registrations()->whereNotNull('ticket_type_id')->pluck('ticket_type_id', 'id');
+        $rows = TicketType::query()->where('event_id', $event->id)->orderBy('id')->get()
+            ->map(function (TicketType $type) use ($money, $returned, $typeOf) {
+                $own = $money->filter(fn (LedgerEntry $e) => ($typeOf[$e->registration_id] ?? null) === $type->id);
+                $back = $own->filter(fn (LedgerEntry $e) => isset($returned[$e->id]));
+
+                return [
+                    'name' => $type->name, 'price' => $type->price, 'sold' => $own->count(), 'value' => (int) $own->sum('amount'),
+                    'refunded_count' => $back->count(), 'refunded_value' => (int) $back->sum(fn (LedgerEntry $e) => $returned[$e->id]),
+                ];
+            })->all();
+        $total = fn (string $key) => (int) array_sum(array_column($rows, $key));
+
+        return [
+            'rows' => $rows, 'sold' => $total('sold'), 'value' => $total('value'),
+            'refunded_value' => $total('refunded_value'), 'net' => $total('value') - $total('refunded_value'),
         ];
+    }
+
+    public function surplusTransfers(Event $event): array
+    {
+        return EventSurplusTransfer::query()->where('event_id', $event->id)->orderBy('id')->get()->map(fn (EventSurplusTransfer $row) => [
+            'date' => $row->created_at->setTimezone('Asia/Jakarta')->toDateString(),
+            'amount' => $row->amount, 'held_amount' => $row->held_amount,
+        ])->all();
     }
 
     /** Versi publik: tanpa nama peserta, uraian bebas, dan nama lengkap penerima atau pemberi uang. */

@@ -9,6 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('orders:release-expired')->everyMinute()->withoutOverlapping();
+Schedule::command('tickets:release-expired')->everyMinute()->withoutOverlapping();
 Schedule::command('accounts:prune-codes')->dailyAt('01:30')->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('invoices:expire')->dailyAt('00:15')->timezone('Asia/Jakarta');
 Schedule::command('finance:resolve-voting')->everyMinute()->withoutOverlapping();

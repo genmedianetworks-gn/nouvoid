@@ -32,6 +32,7 @@ import { MyPartners, PartnerDirectory } from './Partner';
 import { API_URL, fetchHealth } from './health';
 import { AccountForms } from './AccountForms';
 import { MyOrders } from './Orders';
+import { MyTickets } from './Tickets';
 import { OrgReports } from './OrgReports';
 import { Shop } from './Shop';
 import { MyRegistration } from './Registration';
@@ -256,6 +257,7 @@ function Account({
         <Button label="Keluar" onPress={logout} />
       </Card>
       <MyOrders token={token} />
+      <MyTickets token={token} />
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
       <MyMembership key={`membership-${version}`} token={token} changed={() => setVersion((n) => n + 1)} />
       <MyBills key={`dues-${version}`} token={token} path="/me/dues" title="Tagihan iuran saya" />
