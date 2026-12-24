@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Console\Commands\Setup\AddRegional;
 use App\Console\Commands\Setup\ListOrganizations;
+use App\Console\Commands\Setup\LoadFounders;
 use App\Console\Commands\Setup\SetAccount;
 use App\Console\Commands\Setup\SetRule;
 use App\Console\Commands\Setup\SetTariff;
@@ -111,7 +112,7 @@ class AppServiceProvider extends ServiceProvider
             Route::pattern($parameter, '[0-9]{1,18}');
         }
 
-        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class, ReleaseExpiredTickets::class, PruneAccountCodes::class, AddRegional::class, DeleteDueAccounts::class, ListOrganizations::class, SetAccount::class, SetRule::class, SetTariff::class, ReleaseExpiredOrders::class]);
+        $this->commands([GrantAdmin::class, SetNationalTerm::class, ExpireInvoices::class, ResolveVoting::class, GenerateDuesCommand::class, EvaluateArrearsCommand::class, ExpireListings::class, PruneMedia::class, EvaluatePartners::class, ComputeResponseMetrics::class, EvaluateRatings::class, PurgeGuestData::class, ReleaseExpiredTickets::class, PruneAccountCodes::class, AddRegional::class, LoadFounders::class, DeleteDueAccounts::class, ListOrganizations::class, SetAccount::class, SetRule::class, SetTariff::class, ReleaseExpiredOrders::class]);
 
         // `artisan serve` hanya meneruskan sebagian variabel lingkungan. Tanpa TEMP, PHP di
         // Windows tidak bisa membuat berkas sementara sehingga unggahan selalu gagal.
