@@ -15,3 +15,40 @@ apps/*/.env.local
 *.log
 .DS_Store
 Thumbs.db
+
+# Repo publik: dokumen internal dan alat kerja hanya disimpan di PC.
+*.md
+docs/
+design/
+prompts/
+.claude/
+.serena/
+
+# Kredensial, kunci, dan file tanda tangan aplikasi.
+*.pem
+*.key
+*.crt
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+id_rsa*
+*.htpasswd
+auth.json
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*credentials*.json
+
+# Cadangan, data, dan hasil build.
+*.dump
+*.backup
+*.bak
+*.bundle
+*.zip
+*.tar.gz
+*.apk
+*.aab
+*.ipa
