@@ -38,8 +38,10 @@ jobs:
           php-version: '8.6'
           extensions: pdo_pgsql, gd, exif
           coverage: none
+      # .env dulu: tanpa APP_ENV, Laravel menganggap produksi dan penjaga produksi menghentikan composer.
+      - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist
-      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan key:generate
       - run: php vendor/bin/pint --test
       # pg_dump harus seversi dengan server untuk uji cadangan dan pemulihan.
       - run: |
