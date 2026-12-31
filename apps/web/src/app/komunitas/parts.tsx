@@ -11,7 +11,7 @@ import styles from "../bukti/proof.module.css";
 export function Links() {
   return (
     <p>
-      <Link href="/forum">Forum</Link> · <Link href="/listing">Jual-beli</Link> · <Link href="/laporan">Laporan saya</Link> ·{" "}
+      <Link href="/forum">Threads</Link> · <Link href="/listing">Marketplace</Link> · <Link href="/laporan">Laporan saya</Link> ·{" "}
       <Link href="/moderasi">Moderasi</Link>
     </p>
   );

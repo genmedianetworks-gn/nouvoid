@@ -3,11 +3,23 @@
   --primary: #4a56c4;
   --primary-light: #eef0fb;
   --primary-dark: #2a2f6b;
+  --primary-muted: #c9cdf2;
+  --red: #cf3f3f;
+  --lamp: #ffefc7;
+  --lamp-text: #3d2700;
+  --night: #1b1f52;
   --text: #1c1c1e;
   --muted: #6e6e73;
   --bg: #f2f2f7;
   --surface: #ffffff;
   --separator: #e5e5ea;
+  /* Tinggi gambar suasana; dipakai juga oleh judul halaman di proof.module.css. */
+  --scene: 420px;
+}
+
+/* Ikut melebar di layar besar supaya judul tidak menimpa motor dan lampu. */
+body:has([data-scene="beranda"]) {
+  --scene: max(880px, 52vw);
 }
 
 * {
@@ -17,41 +29,274 @@
 }
 
 body {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: var(--primary);
 }
 
+:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--primary-dark);
+}
+
+/* Kepala halaman */
+.scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--scene);
+  overflow: hidden;
+  background: linear-gradient(#1d2157, #3a439f 70%, #7b6fc0);
+}
+
+.scene[data-scene="marketplace"] {
+  background: linear-gradient(#2a2f6b, #38409a);
+}
+
+.scene[data-scene="agenda"] {
+  background: linear-gradient(#2a2f6b, #6b63b5 55%, #f0b79a);
+}
+
+.scene div {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 1440px);
+  aspect-ratio: 1440 / 420;
+  transform: translateX(-50%);
+  background-size: 100% 100%;
+}
+
+.scene[data-scene="beranda"] div {
+  aspect-ratio: 1440 / 880;
+}
+
 .nav {
   position: sticky;
-  top: 0;
-  z-index: 1;
+  top: 12px;
+  z-index: 2;
   display: flex;
-  justify-content: center;
-  min-height: 56px;
-  padding: 4px 8px;
+  align-items: center;
   gap: 4px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--separator);
+  width: calc(100% - 24px);
+  max-width: 1200px;
+  min-height: 60px;
+  margin: 12px auto 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 980px;
+  color: #ffffff;
+  background: rgba(27, 31, 82, 0.86);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 
 .nav a {
+  min-height: 44px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  border-radius: 980px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.nav-menu {
   flex: 1;
-  max-width: 96px;
+  display: flex;
+  gap: 4px;
+  padding-left: 12px;
+}
+
+.nav-menu a[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.nav a.nav-brand {
+  padding: 0 12px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.nav a.nav-account {
+  background: #ffffff;
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.nav-more {
+  display: none;
+  position: relative;
+}
+
+.nav-more summary {
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 980px;
-  font-size: 13px;
-  text-decoration: none;
-  color: var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
 }
 
-.nav a[aria-current="page"] {
+.nav-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-more div {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  min-width: 200px;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 18px 40px rgba(29, 33, 87, 0.28);
+}
+
+.nav-more div a {
+  min-height: 48px;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.nav-more div a[aria-current="page"] {
   background: var(--primary-light);
   color: var(--primary-dark);
-  font-weight: 700;
+}
+
+/* Kaki halaman */
+.foot {
+  margin-top: auto;
+  padding: 56px 24px 0;
+  color: #ffffff;
+  background: var(--night) url(/scene/kaki.svg) center bottom / max(100%, 1100px) auto no-repeat;
+}
+
+.foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 32px;
+  max-width: 1200px;
+  min-height: max(330px, 22vw);
+  margin: 0 auto;
+  align-content: flex-start;
+}
+
+.foot p {
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--primary-muted);
+}
+
+.foot strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.foot nav {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  align-content: start;
+  gap: 0 40px;
+}
+
+.foot a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --scene: 440px;
+  }
+
+  .scene div {
+    left: auto;
+    right: -20px;
+    width: 1097px;
+    transform: none;
+  }
+
+  .foot {
+    background-position: left bottom;
+  }
+
+  .scene[data-scene="beranda"] div {
+    right: 50%;
+    width: 1440px;
+    transform: translateX(50%);
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --scene: 430px;
+  }
+
+  body:has([data-scene="beranda"]) {
+    --scene: 830px;
+  }
+
+  .scene div {
+    right: -24px;
+    width: 857px;
+  }
+
+  /* Potongan khusus layar kecil supaya motor dan warung tetap terlihat. */
+  .scene[data-scene="beranda"] div {
+    right: 50%;
+    width: max(100%, 390px);
+    aspect-ratio: 390 / 830;
+    background-image: url(/scene/beranda-hp.svg) !important;
+  }
+
+  .nav-menu {
+    display: none;
+  }
+
+  .nav a.nav-brand {
+    flex: 1;
+  }
+
+  .nav-more {
+    display: block;
+  }
+
+  .foot {
+    background-position: -60px bottom;
+  }
+
+  .foot > div {
+    min-height: 420px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav {
+    background: var(--night);
+    backdrop-filter: none;
+  }
 }

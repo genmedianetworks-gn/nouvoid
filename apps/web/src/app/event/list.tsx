@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, type Page } from "@/lib/api";
-import { EVENT_STATUS, TYPE_LABELS, wib, type EventSummary } from "@/lib/events";
+import { EVENT_STATUS, TYPE_LABELS, wibParts, type EventSummary } from "@/lib/events";
 import { Card, Loaded, LoginForm } from "../bukti/proof";
 import { useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
@@ -16,21 +16,31 @@ function Events({ rows }: { rows: EventSummary[] }) {
   if (rows.length === 0) return <p>Belum ada event.</p>;
 
   return (
-    <ul className={styles.list}>
-      {rows.map((event) => (
-        <li key={event.id}>
-          <Link href={`/event/${event.id}`}>
-            <strong>{event.title}</strong>
-          </Link>
-          <span className={styles.muted}>
-            {TYPE_LABELS[event.type]} · {event.organization.name} · {wib(event.starts_at)}
-          </span>
-          <span className={styles.muted}>
-            {EVENT_STATUS[event.status]} · {event.mode}
-            {event.seats_left !== null && ` · sisa ${event.seats_left} kursi`}
-          </span>
-        </li>
-      ))}
+    <ul className={`${styles.list} ${styles.dated}`}>
+      {rows.map((event) => {
+        const at = wibParts(event.starts_at);
+
+        return (
+          <li key={event.id}>
+            <span className={styles.date}>
+              <b>{at.day}</b>
+              {at.month}
+            </span>
+            <div>
+              <Link href={`/event/${event.id}`}>
+                <strong>{event.title}</strong>
+              </Link>
+              <span className={styles.muted}>
+                {at.weekday}, {at.time} di {event.location}
+              </span>
+              <span className={styles.muted}>
+                {TYPE_LABELS[event.type]} oleh {event.organization.name}, {event.mode}, {EVENT_STATUS[event.status]?.toLowerCase()}
+                {event.seats_left !== null && `, sisa ${event.seats_left} kursi`}
+              </span>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -41,7 +51,7 @@ export function List() {
   const events = useLoad(`events-${when}`, () => api<Page<EventSummary>>(`/events?when=${when}`));
 
   return (
-    <Frame title="Event">
+    <Frame title="Agenda">
       <label>
         Tampilkan{" "}
         <select value={when} onChange={(e) => setWhen(e.target.value)}>

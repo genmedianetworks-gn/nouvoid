@@ -1,100 +1,258 @@
+/* Kerangka semua halaman. Judul berada di atas gambar suasana, isinya mulai di bawah gambar. */
 .page {
-  max-width: 480px;
-  min-height: 100vh;
+  position: relative;
+  width: 100%;
+  max-width: 1248px;
   margin: 0 auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
+  padding: 32px 24px 88px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
+  align-items: start;
   overflow-wrap: anywhere;
 }
 
+.page > * {
+  grid-column: 1 / -1;
+}
+
+/* Halaman yang judulnya menunggu data tetap mulai di bawah gambar. */
+.page:not(:has(> .title, > header))::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: calc(var(--scene) - 104px);
+}
+
 .title {
-  font-size: 24px;
-  letter-spacing: -0.02em;
+  max-width: 640px;
+  min-height: calc(var(--scene) - 92px);
+  padding-top: 24px;
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+  color: #ffffff;
+}
+
+.page:has(> .title) > p:first-child {
+  height: 48px;
+  margin-bottom: -24px;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.page:has(> .title) > p:first-child a {
+  color: #ffffff;
+}
+
+.page:has(> .title) > p:first-child + .title {
+  min-height: calc(var(--scene) - 140px);
+  padding-top: 0;
+}
+
+.page > p a {
+  font-weight: 600;
 }
 
 .card {
+  container-type: inline-size;
+  min-width: 0;
   background: var(--surface);
-  border-radius: 20px;
-  padding: 16px;
+  border-radius: 28px;
+  padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+/* Kartu berdampingan; yang tersisa sendiri di akhir memakai lebar penuh. */
+.page > .card,
+div.form > .card {
+  grid-column: span 1;
+}
+
+.page > .card:only-of-type,
+div.form > .card:only-of-type {
+  grid-column: 1 / -1;
+}
+
+/* Kartu berisi satu formulir pendek, misalnya masuk, tidak perlu selebar halaman. */
+.page > .card:only-of-type:has(> form) {
+  max-width: 620px;
 }
 
 .card h2 {
-  font-size: 17px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
 }
 
 .card h3 {
-  font-size: 15px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.card p {
+  line-height: 1.55;
 }
 
 .muted {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+div.form:has(> .card) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+div.form:has(> .card) > * {
+  grid-column: 1 / -1;
 }
 
 .form label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
+  gap: 6px;
+  max-width: 520px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.form input,
-.form select,
-.form textarea {
-  min-height: 48px;
-  padding: 0 12px;
-  background: var(--surface);
-  border: 1px solid var(--separator);
-  border-radius: 12px;
+.page input,
+.page select,
+.page textarea {
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--text);
   font: inherit;
+  font-weight: 500;
+}
+
+.page textarea,
+.page input[type="file"] {
+  padding: 14px 16px;
+}
+
+/* Isian berpasangan kalau kartunya cukup lebar. */
+@container (min-width: 760px) {
+  form.form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .form label {
+    max-width: none;
+  }
+
+  form.form > :not(label),
+  form.form > label:has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Isian di luar kartu berada di atas latar abu, jadi bidangnya putih. */
+.page > label select,
+.page > label input,
+.page > form select,
+.page > form input,
+div.form > label select,
+div.form > label input {
+  background: var(--surface);
 }
 
 .page button {
+  align-self: flex-start;
+  justify-self: start;
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 24px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 980px;
   background: var(--primary);
   color: #ffffff;
   font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+.page button:active {
+  transform: scale(0.97);
 }
 
 .page button:disabled {
   opacity: 0.5;
+  cursor: default;
 }
 
 .page .secondary {
   background: var(--primary-light);
-  color: var(--primary-dark);
+  color: var(--primary);
+}
+
+.page > .secondary,
+div.form > .secondary {
+  background: var(--surface);
 }
 
 .facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 16px;
+  gap: 8px 20px;
 }
 
 .facts dt {
   color: var(--muted);
 }
 
+.facts dd {
+  font-weight: 600;
+}
+
 .list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+}
+
+.list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 0;
+  border-top: 1px solid var(--separator);
+}
+
+.list > li:last-child {
+  padding-bottom: 0;
+}
+
+.list strong {
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.list a:has(> strong) {
+  color: var(--text);
+  text-decoration: none;
 }
 
 .pager {
@@ -105,27 +263,145 @@
 
 .page .pager button {
   white-space: nowrap;
-  padding: 0 16px;
+  padding: 0 18px;
 }
 
-.form input[type="checkbox"] {
+.page input[type="checkbox"],
+.page input[type="radio"] {
   min-height: 0;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
 }
 
 .menu {
   list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 24px;
 }
 
 .menu a {
   display: flex;
   align-items: center;
-  min-height: 48px;
+  min-height: 56px;
+  font-size: 17px;
+  font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px solid var(--separator);
+  color: var(--text);
+  border-top: 1px solid var(--separator);
 }
 
-.menu li:last-child a {
-  border-bottom: 0;
+/* Jadwal: angka tanggal besar, lalu isinya. */
+.dated > li {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+.date {
+  flex-shrink: 0;
+  width: 84px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.date b {
+  display: block;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  color: var(--primary);
+}
+
+/* Etalase barang */
+.tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.tiles > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--bg);
+}
+
+.tiles > li:nth-child(4n + 1) {
+  background: var(--lamp);
+}
+
+.tiles > li:nth-child(4n + 2) {
+  background: var(--primary-muted);
+}
+
+.tiles > li:nth-child(4n + 3) {
+  background: #e6f4ec;
+}
+
+.tiles > li .muted {
+  color: #424245;
+}
+
+.price {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+@media (max-width: 1000px) {
+  .title {
+    font-size: 52px;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 24px 16px 64px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .page > .card,
+  div.form > .card {
+    grid-column: 1 / -1;
+  }
+
+  div.form:has(> .card) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .title {
+    min-height: calc(var(--scene) - 84px);
+    padding-top: 16px;
+    font-size: 40px;
+  }
+
+  .page:has(> .title) > p:first-child {
+    margin-bottom: -16px;
+    font-size: 14px;
+  }
+
+  .page:has(> .title) > p:first-child + .title {
+    min-height: calc(var(--scene) - 132px);
+  }
+
+  .card {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .card h2 {
+    font-size: 24px;
+  }
+
+  .form button[type="submit"] {
+    align-self: stretch;
+  }
 }

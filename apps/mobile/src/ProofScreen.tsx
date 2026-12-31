@@ -97,8 +97,10 @@ export default function ProofScreen() {
   );
 }
 
-const TABS = ['Beranda', 'Event', 'Komunitas', 'Belanja', 'Akun'] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ['Beranda', 'Threads', 'Marketplace', 'Komunitas', 'Agenda'] as const;
+// Akun dibuka dari tombol di kanan atas, bukan dari tab bawah.
+const PAGES = [...TABS, 'Akun'] as const;
+type Tab = (typeof PAGES)[number];
 
 /** Tab yang sudah dibuka tetap terpasang supaya isian tidak hilang saat berpindah. */
 function Tabs({
@@ -125,8 +127,8 @@ function Tabs({
 
   const signIn = (
     <Card title="Perlu masuk">
-      <Text style={styles.text}>Masuk di tab Akun untuk memakai bagian ini.</Text>
-      <Button label="Ke tab Akun" onPress={() => open('Akun')} />
+      <Text style={styles.text}>Masuk lewat Akun untuk memakai bagian ini.</Text>
+      <Button label="Buka Akun" onPress={() => open('Akun')} />
     </Card>
   );
 
@@ -135,32 +137,31 @@ function Tabs({
       <>
         <OrgReports token={token} />
         <Documents token={token} />
-        {token && <Governance token={token} />}
-        {token && <Appeals token={token} />}
-        {token && <Elections token={token} />}
-        <Organizations />
       </>
     ),
-    Event: (
+    Threads: token ? <MyForum token={token} /> : signIn,
+    Marketplace: (
+      <>
+        {token && <MyListings token={token} />}
+        <Shop token={token} />
+        {token && <MyOrders token={token} />}
+        {token && <PartnerDirectory token={token} />}
+        {token && <MyPartners token={token} />}
+        {!token && signIn}
+      </>
+    ),
+    Komunitas: (
+      <>
+        <Organizations />
+        {token && <Governance token={token} />}
+        {token && <Elections token={token} />}
+        {token && <Appeals token={token} />}
+      </>
+    ),
+    Agenda: (
       <>
         <Events token={token} />
         {token && <MyTickets token={token} />}
-      </>
-    ),
-    Komunitas: token ? (
-      <>
-        <MyForum token={token} />
-        <MyListings token={token} />
-        <PartnerDirectory token={token} />
-        <MyPartners token={token} />
-      </>
-    ) : (
-      signIn
-    ),
-    Belanja: (
-      <>
-        <Shop token={token} />
-        {token && <MyOrders token={token} />}
       </>
     ),
     Akun: token ? (
@@ -176,16 +177,23 @@ function Tabs({
 
   return (
     <View style={styles.screen}>
-      {TABS.filter((name) => visited.includes(name)).map((name) => (
+      {PAGES.filter((name) => visited.includes(name)).map((name) => (
         <ScrollView
           key={name}
           style={[styles.screen, name !== tab && styles.hidden]}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.title} accessibilityRole="header">
-            {name === 'Beranda' ? 'Nouvo Indonesia' : name}
-          </Text>
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              {name === 'Beranda' ? 'Nouvo Indonesia' : name}
+            </Text>
+            {name !== 'Akun' && (
+              <Pressable accessibilityRole="button" onPress={() => open('Akun')} style={styles.account}>
+                <Text style={styles.accountText}>{token ? 'Akun' : 'Masuk'}</Text>
+              </Pressable>
+            )}
+          </View>
           {content[name]}
         </ScrollView>
       ))}

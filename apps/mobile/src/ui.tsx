@@ -37,7 +37,10 @@ export function Button({
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F7F7F5' },
   content: { padding: 16, paddingTop: (StatusBar.currentHeight ?? 44) + 16, gap: 24 },
-  title: { fontSize: 22, fontWeight: '700', color: '#171717' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  account: { minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: '#EEF0FB', paddingHorizontal: 16 },
+  accountText: { color: '#4A56C4', fontSize: 14, fontWeight: '700' },
+  title: { flexShrink: 1, fontSize: 22, fontWeight: '700', color: '#171717' },
   card: {
     backgroundColor: '#FFFFFF',
     borderColor: '#E5E7EB',
@@ -79,6 +82,6 @@ export const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 24 : 0,
   },
   tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontSize: 12, color: '#6B7280' },
+  tabText: { fontSize: 11, color: '#6B7280' },
   tabActive: { color: '#4A56C4', fontWeight: '700' },
 });

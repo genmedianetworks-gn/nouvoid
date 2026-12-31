@@ -189,3 +189,19 @@ export const ROLE_LABELS: Record<string, string> = { ketua_panitia: "Ketua panit
 
 /** Waktu dari server sudah WIB. */
 export const wib = (value: string) => `${value.slice(0, 10)} ${value.slice(11, 16)} WIB`;
+
+const PARTS = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Potongan waktu WIB untuk tampilan jadwal: hari, tanggal, bulan, dan jam terpisah. */
+export function wibParts(iso: string) {
+  const get = Object.fromEntries(PARTS.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  return { weekday: get.weekday, day: get.day, month: get.month, time: `${get.hour}.${get.minute}` };
+}

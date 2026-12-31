@@ -12,7 +12,7 @@ import { Gallery, Links, ReportForm, RulesCard, useSend } from "../komunitas/par
 import { Shell } from "../registrasi/shell";
 
 export function Market() {
-  return <Shell title="Jual-beli anggota">{(token) => <Listings token={token} />}</Shell>;
+  return <Shell title="Marketplace">{(token) => <Listings token={token} />}</Shell>;
 }
 
 function Listings({ token }: { token: string }) {
@@ -70,7 +70,7 @@ function Listings({ token }: { token: string }) {
             data.length === 0 ? (
               <p>Tidak ada listing.</p>
             ) : (
-              <ul className={styles.list}>
+              <ul className={styles.tiles}>
                 {data.map((listing) => (
                   <Item key={listing.id} token={token} listing={listing} changed={changed} />
                 ))}
@@ -90,9 +90,10 @@ function Item({ token, listing, changed }: { token: string; listing: Listing; ch
 
   return (
     <li>
+      <span className={styles.price}>{rupiah(listing.price)}</span>
       <strong>{listing.title}</strong>
       <span className={styles.muted}>
-        {rupiah(listing.price)} · {listing.category} · {listing.condition} · {listing.location}
+        {listing.condition}, {listing.category}, {listing.location}
       </span>
       <span className={styles.muted}>
         {listing.seller.name}

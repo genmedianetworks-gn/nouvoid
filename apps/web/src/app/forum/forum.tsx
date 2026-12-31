@@ -15,7 +15,7 @@ export function Forum() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Forum</h1>
+      <h1 className={styles.title}>Threads</h1>
       <Links />
       {token ? (
         <>

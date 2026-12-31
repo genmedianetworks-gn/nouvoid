@@ -16,7 +16,7 @@ export function Governance() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Pembuktian Stage 6A</h1>
+      <h1 className={styles.title}>Komunitas</h1>
       <p>
         <Link href="/dokumen">Dokumen organisasi</Link> · <Link href="/keputusan">Keputusan dan banding</Link> ·{" "}
         <Link href="/pemilihan">Pemilihan</Link>
