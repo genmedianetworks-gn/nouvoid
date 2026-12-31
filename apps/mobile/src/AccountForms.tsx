@@ -44,8 +44,8 @@ export function AccountForms({ onToken }: { onToken: (token: string) => void }) 
 
   return (
     <View style={styles.stack}>
-      <Button label="Buat akun baru" onPress={() => open('daftar')} />
-      <Button label="Lupa password" onPress={() => open('reset')} />
+      <Button secondary label="Buat akun baru" onPress={() => open('daftar')} />
+      <Button secondary label="Lupa password" onPress={() => open('reset')} />
       {mode && !sent && (
         <>
           {mode === 'daftar' && <TextInput accessibilityLabel="Nama" placeholder="Nama" value={name} onChangeText={setName} style={styles.input} />}

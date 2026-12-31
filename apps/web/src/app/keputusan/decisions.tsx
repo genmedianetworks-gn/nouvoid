@@ -15,8 +15,8 @@ export function Decisions() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Keputusan dan banding</h1>
-      <p>
-        <Link href="/kepengurusan">Kepengurusan</Link> · <Link href="/dokumen">Dokumen organisasi</Link>
+      <p className={styles.subnav}>
+        <Link href="/kepengurusan">Kepengurusan</Link>  <Link href="/dokumen">Dokumen organisasi</Link>
       </p>
       {token ? (
         <SignedIn key={token} token={token} />

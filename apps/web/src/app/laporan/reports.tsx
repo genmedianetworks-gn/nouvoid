@@ -9,7 +9,7 @@ import { Links } from "../komunitas/parts";
 import { Shell } from "../registrasi/shell";
 
 export function MyReports() {
-  return <Shell title="Laporan saya">{(token) => <List token={token} />}</Shell>;
+  return <Shell title="Laporan saya" links={false}>{(token) => <List token={token} />}</Shell>;
 }
 
 function List({ token }: { token: string }) {

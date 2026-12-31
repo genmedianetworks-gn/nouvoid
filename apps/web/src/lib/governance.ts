@@ -42,6 +42,17 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "decisions.record": "Catat keputusan",
   "appeals.review": "Tinjau banding",
   "elections.organize": "Atur pemilihan",
+  "member_registrations.decide": "Putuskan pendaftaran anggota",
+  "chapter_registrations.screen": "Periksa pendaftaran chapter",
+  "chapter_registrations.moderate": "Moderasi pendaftaran chapter",
+  "members.view": "Lihat daftar anggota",
+  "content.moderate": "Moderasi konten",
+  "forum_categories.manage": "Kelola kategori Threads",
+  "partners.local_input": "Input mitra lokal",
+  "partners.revoke": "Cabut status mitra",
+  "events.manage": "Kelola event",
+  "merchandise.sell": "Jual merchandise",
+  "events.approve_paid": "Setujui event berbayar",
 };
 
 export const SCOPE_LABELS = {

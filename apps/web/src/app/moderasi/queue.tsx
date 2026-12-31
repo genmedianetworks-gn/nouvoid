@@ -10,7 +10,7 @@ import { Links, useSend } from "../komunitas/parts";
 import { Shell } from "../registrasi/shell";
 
 export function Moderation() {
-  return <Shell title="Antrean moderasi">{(token) => <Queue token={token} />}</Shell>;
+  return <Shell title="Antrean moderasi" links={false}>{(token) => <Queue token={token} />}</Shell>;
 }
 
 function Queue({ token }: { token: string }) {

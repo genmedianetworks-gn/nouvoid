@@ -16,15 +16,12 @@ export function Screen({ title, children }: { title: string; children: (token: s
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>{title}</h1>
-      <p>
-        <Link href="/buku-kas">Buku kas</Link> · <Link href="/pengeluaran">Pengajuan</Link> ·{" "}
+      <p className={styles.subnav}>
+        <Link href="/buku-kas">Buku kas</Link>  <Link href="/pengeluaran">Pengajuan</Link> 
         <Link href="/persetujuan">Persetujuan</Link>
       </p>
       {token ? (
         <div key={token} className={styles.form}>
-          <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-            Keluar
-          </button>
           {children(token)}
         </div>
       ) : (

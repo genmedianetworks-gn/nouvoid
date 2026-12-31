@@ -27,7 +27,7 @@ import { MyForum } from './Forum';
 import { Governance } from './Governance';
 import { MyListings } from './MyListings';
 import { MyMembership } from './Membership';
-import { Events } from './Events';
+import { Events, NextEvent } from './Events';
 import { MyPartners, PartnerDirectory } from './Partner';
 import { AccountDeletion } from './AccountDeletion';
 import { AccountForms } from './AccountForms';
@@ -38,7 +38,7 @@ import { OrgReports } from './OrgReports';
 import { Shop } from './Shop';
 import { MyRegistration } from './Registration';
 import { PERMISSION_LABELS, SCOPE_LABELS, type Grant } from './permissions';
-import { Button, Card, styles } from './ui';
+import { Button, Card, colors, Icon, styles } from './ui';
 
 type Load<T> =
   | { kind: 'loading' }
@@ -98,6 +98,13 @@ export default function ProofScreen() {
 }
 
 const TABS = ['Beranda', 'Threads', 'Marketplace', 'Komunitas', 'Agenda'] as const;
+const ICONS: Record<(typeof TABS)[number], string> = {
+  Beranda: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+  Threads: 'M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z',
+  Marketplace: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',
+  Komunitas: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3',
+  Agenda: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+};
 // Akun dibuka dari tombol di kanan atas, bukan dari tab bawah.
 const PAGES = [...TABS, 'Akun'] as const;
 type Tab = (typeof PAGES)[number];
@@ -135,6 +142,7 @@ function Tabs({
   const content: Record<Tab, ReactNode> = {
     Beranda: (
       <>
+        <NextEvent open={() => open('Agenda')} />
         <OrgReports token={token} />
         <Documents token={token} />
       </>
@@ -185,16 +193,19 @@ function Tabs({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">
-              {name === 'Beranda' ? 'Nouvo Indonesia' : name}
-            </Text>
+            <View style={styles.brand}>
+              <View style={styles.marker} />
+              <Text style={styles.title} accessibilityRole="header">
+                {name === 'Beranda' ? 'Nouvo Indonesia' : name}
+              </Text>
+            </View>
             {name !== 'Akun' && (
               <Pressable accessibilityRole="button" onPress={() => open('Akun')} style={styles.account}>
                 <Text style={styles.accountText}>{token ? 'Akun' : 'Masuk'}</Text>
               </Pressable>
             )}
           </View>
-          {content[name]}
+          <View style={styles.body}>{content[name]}</View>
         </ScrollView>
       ))}
       <View style={styles.tabBar} accessibilityRole="tablist">
@@ -204,8 +215,9 @@ function Tabs({
             accessibilityRole="tab"
             accessibilityState={{ selected: name === tab }}
             onPress={() => open(name)}
-            style={styles.tab}
+            style={[styles.tab, name === tab && styles.tabSelected]}
           >
+            <Icon d={ICONS[name]} color={name === tab ? colors.ink : colors.muted} />
             <Text style={[styles.tabText, name === tab && styles.tabActive]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
               {name}
             </Text>
@@ -232,7 +244,7 @@ function Loaded<T>({
         <Text style={styles.text} accessibilityRole="alert">
           {state.error.message}
         </Text>
-        <Button label="Coba lagi" onPress={retry} />
+        <Button secondary label="Coba lagi" onPress={retry} />
       </>
     );
   }
@@ -328,7 +340,7 @@ function Account({
             </Text>
           )}
         </Loaded>
-        <Button label="Keluar" onPress={logout} />
+        <Button secondary label="Keluar" onPress={logout} />
       </Card>
       <MyRegistration token={token} changed={() => setVersion((n) => n + 1)} />
       <MyMembership key={`membership-${version}`} token={token} changed={() => setVersion((n) => n + 1)} />
@@ -459,9 +471,9 @@ function Organizations() {
               ))}
               {meta.last_page > 1 && (
                 <>
-                  <Button label="Sebelumnya" disabled={page === 1} onPress={() => setPage(page - 1)} />
+                  <Button secondary label="Sebelumnya" disabled={page === 1} onPress={() => setPage(page - 1)} />
                   <Button
-                    label="Berikutnya"
+                    secondary label="Berikutnya"
                     disabled={page === meta.last_page}
                     onPress={() => setPage(page + 1)}
                   />

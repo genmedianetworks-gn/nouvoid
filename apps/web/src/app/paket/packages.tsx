@@ -14,8 +14,8 @@ export function Packages() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Paket mitra</h1>
-      <p>
-        <Link href="/mitra">Direktori mitra</Link> · <Link href="/mitra-saya">Ajukan atau kelola mitra</Link>
+      <p className={styles.subnav}>
+        <Link href="/mitra">Direktori mitra</Link>  <Link href="/mitra-saya">Ajukan atau kelola mitra</Link>
       </p>
       <p>Harga sama untuk semua wilayah, dibayar di muka untuk 12 bulan lewat transfer ke rekening organisasi.</p>
       <Loaded {...packages}>

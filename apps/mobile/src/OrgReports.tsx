@@ -37,7 +37,7 @@ export function OrgReports({ token }: { token: string | null }) {
           </Pressable>
         ))
       )}
-      <Button label="Muat ulang" onPress={list.reload} />
+      <Button secondary label="Muat ulang" onPress={list.reload} />
     </Card>
   );
 }
@@ -48,7 +48,7 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
 
   return (
     <Card title="Isi laporan">
-      <Button label="Kembali ke daftar" onPress={back} />
+      <Button secondary label="Kembali ke daftar" onPress={back} />
       {report.error && <Failed message={report.error} retry={report.reload} />}
       {!data ? (
         !report.error && <ActivityIndicator />

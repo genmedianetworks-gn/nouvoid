@@ -46,7 +46,7 @@ function Row({ token, listing, changed }: { token: string; listing: Listing; cha
       </Text>
       {listing.hidden_reason && <Text style={styles.text}>Disembunyikan: {listing.hidden_reason}</Text>}
       {listing.can.sold && <Button label="Tandai terjual" disabled={busy} onPress={() => act('sold')} />}
-      {listing.can.close && <Button label="Tutup listing" disabled={busy} onPress={() => act('close')} />}
+      {listing.can.close && <Button secondary label="Tutup listing" disabled={busy} onPress={() => act('close')} />}
       {listing.can.renew && <Button label="Perpanjang" disabled={busy} onPress={() => act('renew')} />}
       {error && <Failed message={error} />}
     </View>
@@ -100,12 +100,16 @@ function NewListing({ token, changed }: { token: string; changed: () => void }) 
   return (
     <View style={styles.stack}>
       <Text style={styles.subheading}>Pasang listing</Text>
-      {['motor', 'sparepart', 'aksesori'].map((c) => (
-        <Button key={c} label={category === c ? `● ${c}` : c} onPress={() => setCategory(c)} />
-      ))}
-      {['bekas', 'baru'].map((c) => (
-        <Button key={c} label={condition === c ? `● ${c}` : c} onPress={() => setCondition(c)} />
-      ))}
+      <View style={styles.chips}>
+        {['motor', 'sparepart', 'aksesori'].map((c) => (
+          <Button key={c} secondary={category !== c} label={c} onPress={() => setCategory(c)} />
+        ))}
+      </View>
+      <View style={styles.chips}>
+        {['bekas', 'baru'].map((c) => (
+          <Button key={c} secondary={condition !== c} label={c} onPress={() => setCondition(c)} />
+        ))}
+      </View>
       <TextInput accessibilityLabel="Judul" onChangeText={setTitle} placeholder="Judul" style={styles.input} value={title} />
       <TextInput accessibilityLabel="Keterangan" multiline onChangeText={setDescription} placeholder="Keterangan" style={styles.input} value={description} />
       <TextInput accessibilityLabel="Harga" keyboardType="number-pad" onChangeText={setPrice} placeholder="Harga (Rp)" style={styles.input} value={price} />

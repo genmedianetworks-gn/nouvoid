@@ -21,7 +21,7 @@ export function Payments() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Pembuktian Stage 2A</h1>
+      <h1 className={styles.title}>Pembayaran</h1>
       {token ? (
         <SignedIn key={token} token={token} />
       ) : (
@@ -41,9 +41,6 @@ function SignedIn({ token }: { token: string }) {
 
   return (
     <>
-      <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-        Keluar
-      </button>
       <Bills token={token} version={version} changed={changed} />
       <Queue token={token} version={version} changed={changed} />
     </>

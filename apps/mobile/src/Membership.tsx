@@ -31,7 +31,7 @@ export function MyMembership({ token, changed }: { token: string; changed: () =>
           <Text style={styles.text} accessibilityRole="alert">
             {error}
           </Text>
-          <Button label="Coba lagi" onPress={load} />
+          <Button secondary label="Coba lagi" onPress={load} />
         </>
       ) : data === null ? (
         <ActivityIndicator />

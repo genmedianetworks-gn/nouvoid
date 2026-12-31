@@ -178,12 +178,12 @@ export function MyTickets({ token }: { token: string }) {
             <Text style={styles.muted}>
               {ticket.type} · {ticket.attendee_name} · {TICKET_STATUS[ticket.status]}
             </Text>
-            <Button label={selected === ticket.id ? 'Tutup' : 'Rincian'} onPress={() => setSelected(selected === ticket.id ? null : ticket.id)} />
+            <Button secondary label={selected === ticket.id ? 'Tutup' : 'Rincian'} onPress={() => setSelected(selected === ticket.id ? null : ticket.id)} />
             {selected === ticket.id && <TicketView token={token} ticket={ticket} changed={list.reload} />}
           </View>
         ))
       )}
-      <Button label="Muat ulang" onPress={list.reload} />
+      <Button secondary label="Muat ulang" onPress={list.reload} />
     </Card>
   );
 }
@@ -298,7 +298,7 @@ function TicketView({ token, ticket, changed }: { token: string; ticket: Ticket;
             Transfer {rupiah(ticket.price)} ke {account.bank_name} {account.account_number} a.n. {account.account_holder}
           </Text>
           <TextInput accessibilityLabel="Tanggal transfer (YYYY-MM-DD)" value={date} onChangeText={setDate} style={styles.input} />
-          <Button label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
+          <Button secondary label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
           {proof && <Image source={{ uri: proof.uri }} style={styles.preview} resizeMode="contain" />}
           <Button
             label={busy ? 'Mengunggah…' : 'Unggah bukti'}
@@ -312,7 +312,7 @@ function TicketView({ token, ticket, changed }: { token: string; ticket: Ticket;
         </>
       )}
       {ticket.can_cancel && (
-        <Button label="Batalkan tiket" disabled={busy} onPress={() => act(() => api(`/tickets/${ticket.id}/cancel`, { method: 'POST', token }))} />
+        <Button secondary label="Batalkan tiket" disabled={busy} onPress={() => act(() => api(`/tickets/${ticket.id}/cancel`, { method: 'POST', token }))} />
       )}
       {error && <Failed message={error} />}
     </View>

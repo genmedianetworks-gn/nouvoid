@@ -69,12 +69,12 @@ export function Elections({ token }: { token: string }) {
               {STATUS[e.status]}
               {e.on_hold ? ' · dihentikan sementara' : ''}
             </Text>
-            <Button label={open === e.id ? 'Tutup detail' : 'Lihat detail'} onPress={() => setOpen(open === e.id ? null : e.id)} />
+            <Button secondary label={open === e.id ? 'Tutup detail' : 'Lihat detail'} onPress={() => setOpen(open === e.id ? null : e.id)} />
             {open === e.id && <Detail id={e.id} token={token} />}
           </View>
         ))
       )}
-      <Button label="Muat ulang pemilihan" onPress={list.reload} />
+      <Button secondary label="Muat ulang pemilihan" onPress={list.reload} />
     </Card>
   );
 }
@@ -181,7 +181,7 @@ function Detail({ id, token }: { id: number; token: string }) {
           ))}
         </>
       )}
-      <Button label="Muat ulang detail" onPress={page.reload} />
+      <Button secondary label="Muat ulang detail" onPress={page.reload} />
     </View>
   );
 }

@@ -32,7 +32,7 @@ export function AccountSecurity({ token, signOut }: { token: string; signOut: (m
         />
         {changed && <Text style={styles.text}>Password diganti. Perangkat lain sudah dikeluarkan.</Text>}
         <Button
-          label="Keluar dari semua perangkat"
+          secondary label="Keluar dari semua perangkat"
           disabled={busy}
           onPress={async () => {
             if (await run(() => api('/auth/logout-all', { method: 'POST', token }))) signOut(null);

@@ -38,7 +38,7 @@ export function Appeals({ token }: { token: string }) {
           </View>
         ))
       )}
-      <Button label="Muat ulang banding" onPress={list.reload} />
+      <Button secondary label="Muat ulang banding" onPress={list.reload} />
     </Card>
   );
 }

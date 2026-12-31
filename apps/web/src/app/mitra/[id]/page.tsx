@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Detail } from "./detail";
 
-export const metadata: Metadata = { title: "Profil mitra (pembuktian)" };
+export const metadata: Metadata = { title: "Profil mitra" };
 
 export default function Page({ params }: PageProps<"/mitra/[id]">) {
   return (

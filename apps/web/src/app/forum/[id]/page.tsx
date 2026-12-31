@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ThreadView } from "./thread";
 
-export const metadata: Metadata = { title: "Thread (pembuktian)" };
+export const metadata: Metadata = { title: "Thread" };
 
 export default function Page({ params }: PageProps<"/forum/[id]">) {
   return (

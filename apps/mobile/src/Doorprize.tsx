@@ -56,7 +56,7 @@ export function Doorprize({ token, event }: { token: string | null; event: Event
               ))}
             </View>
           ))}
-          <Button label="Muat ulang pemenang" onPress={list.reload} />
+          <Button secondary label="Muat ulang pemenang" onPress={list.reload} />
         </>
       )}
     </View>

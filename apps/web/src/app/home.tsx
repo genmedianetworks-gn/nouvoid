@@ -6,18 +6,16 @@ import { wibParts, type EventSummary } from "@/lib/events";
 import { Card, Loaded } from "./bukti/proof";
 import { useToken } from "./bukti/session";
 import { useLoad } from "./bukti/use-load";
+import { Events } from "./event/list";
 import styles from "./bukti/proof.module.css";
 import home from "./home.module.css";
 
 type Menu = readonly (readonly [string, string])[];
 
 const PUBLIC: Menu = [
-  ["/forum", "Threads"],
-  ["/listing", "Marketplace"],
   ["/merchandise", "Merchandise"],
   ["/mitra", "Mitra"],
-  ["/kepengurusan", "Komunitas"],
-  ["/event", "Agenda"],
+  ["/kepengurusan", "Kepengurusan"],
   ["/laporan-organisasi", "Laporan organisasi"],
   ["/dokumen", "Dokumen"],
   ["/keputusan", "Keputusan"],
@@ -66,32 +64,28 @@ export function Home() {
 
   return (
     <main className={styles.page}>
-      <header className={home.hero}>
-        <h1>
-          Jumat malam,
-          <br />
-          ketemu di parkiran.
-        </h1>
-        <p>Tempat ngumpul, tanya bengkel, dan jual beli part sesama pemilik motor yang sama.</p>
-        <Link href="/event" className={home.cta}>
-          Cari kopdar terdekat
-        </Link>
-      </header>
-      <Upcoming />
-      {token ? (
-        <>
-          <Links title="Saya" items={MINE} />
-          <Officer key={token} token={token} />
-        </>
-      ) : (
-        <Card title="Gabung">
-          <p>Masuk atau buat akun untuk mendaftar anggota, membayar iuran, dan ikut ngobrol di Threads.</p>
-          <p>
-            <Link href="/akun">Masuk</Link> · <Link href="/daftar">Buat akun</Link>
-          </p>
-        </Card>
-      )}
-      <Links title="Jelajahi" items={PUBLIC} />
+      <h1 className={styles.title}>Kopdar terdekat</h1>
+      <div className={home.board}>
+        <div>
+          <Upcoming />
+        </div>
+        <div>
+          {token ? (
+            <>
+              <Links title="Saya" items={MINE} />
+              <Officer key={token} token={token} />
+            </>
+          ) : (
+            <Card title="Gabung">
+              <p>Masuk atau buat akun untuk mendaftar anggota, membayar iuran, dan ikut ngobrol di Threads.</p>
+              <p className={styles.subnav}>
+                <Link href="/akun">Masuk</Link>  <Link href="/daftar">Buat akun</Link>
+              </p>
+            </Card>
+          )}
+          <Links title="Jelajahi" items={PUBLIC} />
+        </div>
+      </div>
     </main>
   );
 }
@@ -99,33 +93,40 @@ export function Home() {
 /** Tiga event terdekat. Kalau gagal dimuat, sisa beranda tetap bisa dipakai. */
 function Upcoming() {
   const events = useLoad("home-events", () => api<Page<EventSummary>>("/events?when=akan_datang"));
-  const rows = events.state.kind === "done" ? events.state.data.data.slice(0, 3) : [];
 
   return (
-    <section className={home.days} aria-label="Kopdar terdekat" aria-busy={events.state.kind === "loading"}>
-      {rows.map((event) => {
-        const at = wibParts(event.starts_at);
+    <Loaded {...events}>
+      {({ data }) => {
+        const [first, ...rest] = data.slice(0, 3);
+        if (!first) {
+          return (
+            <p className={home.empty}>
+              Belum ada jadwal kopdar. <Link href="/event">Buka Agenda</Link>
+            </p>
+          );
+        }
+        const at = wibParts(first.starts_at);
 
         return (
-          <Link key={event.id} href={`/event/${event.id}`} className={home.day}>
-            <span>
-              {at.weekday}, {at.month}
-            </span>
-            <b>{at.day}</b>
-            <h2>{event.title}</h2>
-            <p>
-              {at.time} di {event.location}
-            </p>
-          </Link>
+          <>
+            <Link href={`/event/${first.id}`} className={home.next}>
+              <b>{at.day}</b>
+              <span>
+                {at.weekday}, {at.month} · {at.time}
+              </span>
+              <strong>{first.title}</strong>
+              <span>{first.location}</span>
+              <em>Lihat detail kopdar</em>
+            </Link>
+            {rest.length > 0 && (
+              <Card title="Sesudahnya">
+                <Events rows={rest} />
+              </Card>
+            )}
+          </>
         );
-      })}
-      {rows.length === 0 && (
-        <Link href="/event" className={home.day}>
-          <h2>{events.state.kind === "loading" ? "Memuat jadwal kopdar…" : "Belum ada jadwal kopdar yang tampil"}</h2>
-          <p>Buka Agenda untuk melihat semua event.</p>
-        </Link>
-      )}
-    </section>
+      }}
+    </Loaded>
   );
 }
 

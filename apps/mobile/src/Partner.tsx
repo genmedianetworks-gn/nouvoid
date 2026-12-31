@@ -46,9 +46,9 @@ function Apply({ token, changed }: { token: string; changed: () => void }) {
   return (
     <View style={styles.stack}>
       <Text style={styles.subheading}>Ajukan mitra</Text>
-      <Button label={`Jenis usaha: ${kind} (ketuk untuk ganti)`} onPress={() => setKind(kind === 'bengkel' ? 'toko' : 'bengkel')} />
+      <Button secondary label={`Jenis usaha: ${kind} (ketuk untuk ganti)`} onPress={() => setKind(kind === 'bengkel' ? 'toko' : 'bengkel')} />
       {regions.data?.data.map((item) => (
-        <Button key={item.id} label={`${region === item.id ? '✓ ' : ''}${item.name}`} onPress={() => setRegion(item.id)} />
+        <Button key={item.id} secondary label={`${region === item.id ? '✓ ' : ''}${item.name}`} onPress={() => setRegion(item.id)} />
       ))}
       {(
         [
@@ -210,7 +210,7 @@ function WriteReview({ token, id }: { token: string; id: number }) {
       ))}
       {detail.data?.data.can.review && (
         <>
-          <Button label={`Bintang: ${rating} (ketuk untuk ganti)`} onPress={() => setRating((rating % 5) + 1)} />
+          <Button secondary label={`Bintang: ${rating} (ketuk untuk ganti)`} onPress={() => setRating((rating % 5) + 1)} />
           <TextInput accessibilityLabel="Ulasan" placeholder="Tulis ulasan" style={styles.input} value={body} onChangeText={setBody} />
           <Button label="Kirim ulasan" disabled={busy || !body} onPress={send} />
         </>

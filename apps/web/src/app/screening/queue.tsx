@@ -12,7 +12,7 @@ import { Gallery, useSend } from "../komunitas/parts";
 import { Shell } from "../registrasi/shell";
 
 export function Screening() {
-  return <Shell title="Screening mitra">{(token) => <List token={token} />}</Shell>;
+  return <Shell title="Screening mitra" links={false}>{(token) => <List token={token} />}</Shell>;
 }
 
 function List({ token }: { token: string }) {
@@ -23,8 +23,8 @@ function List({ token }: { token: string }) {
 
   return (
     <>
-      <p>
-        <Link href="/mitra">Direktori</Link> · <Link href="/antrean">Antrean pembayaran</Link>
+      <p className={styles.subnav}>
+        <Link href="/mitra">Direktori</Link>  <Link href="/antrean">Antrean pembayaran</Link>
       </p>
       {error && <p role="alert">{error}</p>}
       <Loaded {...queue}>

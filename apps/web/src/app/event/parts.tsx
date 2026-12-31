@@ -7,14 +7,12 @@ import { api } from "@/lib/api";
 import { newKey } from "@/lib/cashbook";
 import { EVENT_STATUS, wib, type EventDetail } from "@/lib/events";
 import { Card, Loaded, LoginForm } from "../bukti/proof";
-import { setToken, useToken } from "../bukti/session";
+import { useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
 import { useAction } from "../kas/shared";
 
 export function Frame({ title, children }: { title: string; children: ReactNode }) {
-  const token = useToken();
-
   return (
     <main className={styles.page}>
       <p>
@@ -22,11 +20,6 @@ export function Frame({ title, children }: { title: string; children: ReactNode 
       </p>
       <h1 className={styles.title}>{title}</h1>
       {children}
-      {token && (
-        <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-          Keluar
-        </button>
-      )}
     </main>
   );
 }
@@ -52,11 +45,11 @@ export function EventPage({
   if (event.state.kind === "done" && event.state.data.data !== shown) setShown(event.state.data.data);
 
   return (
-    <Frame title={title}>
+    <Frame title={title === "Detail event" && shown && String(shown.id) === id ? shown.title : title}>
       {shown && String(shown.id) === id ? (
         <>
           <p>
-            <Link href={`/event/${id}`}>{shown.title}</Link>
+            {title !== "Detail event" && <Link href={`/event/${id}`}>{shown.title}</Link>}
             <span className={styles.muted}>
               {shown.organization.name} · {wib(shown.starts_at)} · {EVENT_STATUS[shown.status]}
             </span>

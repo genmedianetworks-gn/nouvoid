@@ -1,25 +1,25 @@
-/* Token dari design/assets/palet-warna-v2.md */
+/* Marka Jalan: aspal, kuning marka, beton. Grid 4px. */
 :root {
-  --primary: #4a56c4;
-  --primary-light: #eef0fb;
-  --primary-dark: #2a2f6b;
-  --primary-muted: #c9cdf2;
-  --red: #cf3f3f;
-  --lamp: #ffefc7;
-  --lamp-text: #3d2700;
-  --night: #1b1f52;
-  --text: #1c1c1e;
-  --muted: #6e6e73;
-  --bg: #f2f2f7;
+  --ink: #17191c;
+  --accent: #ffc400;
+  --accent-soft: #fff1bf;
+  --bg: #f2f3f0;
   --surface: #ffffff;
-  --separator: #e5e5ea;
-  /* Tinggi gambar suasana; dipakai juga oleh judul halaman di proof.module.css. */
-  --scene: 420px;
-}
-
-/* Ikut melebar di layar besar supaya judul tidak menimpa motor dan lampu. */
-body:has([data-scene="beranda"]) {
-  --scene: max(880px, 52vw);
+  --on-ink: #fdfdfb;
+  --on-ink-muted: #c3c7cc;
+  --accent-hover: #f0b800;
+  --success-bg: #e8f3ec;
+  --danger-bg: #fbeeed;
+  --disabled-bg: #e4e6e2;
+  --muted: #575e66;
+  --line: #dcdfda;
+  --line-strong: #80867c;
+  --success: #17663f;
+  --warning: #8a4b00;
+  --danger: #b3261e;
+  --radius: 10px;
+  --radius-card: 16px;
+  --tabbar: 0px;
 }
 
 * {
@@ -29,186 +29,149 @@ body:has([data-scene="beranda"]) {
 }
 
 body {
-  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  color: var(--text);
+  padding-bottom: var(--tabbar);
+  color: var(--ink);
   background: var(--bg);
+  font-size: 16px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--primary);
+  color: var(--ink);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--lamp);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--primary-dark);
+  box-shadow: 0 0 0 6px var(--accent);
 }
 
 /* Kepala halaman */
-.scene {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--scene);
-  overflow: hidden;
-  background: linear-gradient(#1d2157, #3a439f 70%, #7b6fc0);
-}
-
-.scene[data-scene="marketplace"] {
-  background: linear-gradient(#2a2f6b, #38409a);
-}
-
-.scene[data-scene="agenda"] {
-  background: linear-gradient(#2a2f6b, #6b63b5 55%, #f0b79a);
-}
-
-.scene div {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: max(100%, 1440px);
-  aspect-ratio: 1440 / 420;
-  transform: translateX(-50%);
-  background-size: 100% 100%;
-}
-
-.scene[data-scene="beranda"] div {
-  aspect-ratio: 1440 / 880;
-}
-
 .nav {
   position: sticky;
-  top: 12px;
+  top: 0;
   z-index: 2;
+  color: var(--on-ink);
+  background: var(--ink);
+  padding-top: env(safe-area-inset-top);
+}
+
+.nav > div {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  width: calc(100% - 24px);
+  align-items: stretch;
+  gap: 24px;
   max-width: 1200px;
-  min-height: 60px;
-  margin: 12px auto 0;
-  padding: 8px 8px 8px 12px;
-  border-radius: 980px;
-  color: #ffffff;
-  background: rgba(27, 31, 82, 0.86);
-  backdrop-filter: blur(20px) saturate(180%);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .nav a {
-  min-height: 44px;
-  padding: 0 16px;
   display: flex;
   align-items: center;
-  border-radius: 980px;
-  font-size: 15px;
-  font-weight: 600;
+  min-height: 44px;
+  color: var(--on-ink);
   text-decoration: none;
+  font-weight: 600;
   white-space: nowrap;
-  color: #ffffff;
 }
 
-.nav-menu {
-  flex: 1;
-  display: flex;
-  gap: 4px;
-  padding-left: 12px;
-}
-
-.nav-menu a[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.18);
+.nav :focus-visible,
+.foot :focus-visible {
+  outline-color: var(--accent);
+  box-shadow: none;
 }
 
 .nav a.nav-brand {
-  padding: 0 12px;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.nav a.nav-account {
-  background: #ffffff;
-  color: var(--primary-dark);
+  gap: 8px;
+  margin-right: auto;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
 }
 
-.nav-more {
-  display: none;
-  position: relative;
+.nav-brand::before {
+  content: "";
+  width: 8px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
-.nav-more summary {
-  width: 44px;
-  height: 44px;
+.nav-menu {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  cursor: pointer;
-  list-style: none;
+  gap: 24px;
 }
 
-.nav-more summary::-webkit-details-marker {
+.nav-menu a {
+  border-block: 4px solid transparent;
+}
+
+.nav-menu a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+}
+
+.nav a.nav-account {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--on-ink);
+  border-radius: var(--radius);
+}
+
+.nav a.nav-account[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.nav a:active,
+.tabs a:active,
+.foot a:active {
+  opacity: 0.7;
+}
+
+/* Menu bawah, hanya di layar sempit. */
+.tabs {
   display: none;
-}
-
-.nav-more div {
-  position: absolute;
-  top: 56px;
-  right: 0;
-  min-width: 200px;
-  padding: 8px;
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: 0 18px 40px rgba(29, 33, 87, 0.28);
-}
-
-.nav-more div a {
-  min-height: 48px;
-  font-size: 17px;
-  color: var(--text);
-}
-
-.nav-more div a[aria-current="page"] {
-  background: var(--primary-light);
-  color: var(--primary-dark);
 }
 
 /* Kaki halaman */
 .foot {
   margin-top: auto;
-  padding: 56px 24px 0;
-  color: #ffffff;
-  background: var(--night) url(/scene/kaki.svg) center bottom / max(100%, 1100px) auto no-repeat;
+  padding: 40px 24px;
+  color: var(--on-ink);
+  background: var(--ink);
 }
 
 .foot > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 32px;
-  max-width: 1200px;
-  min-height: max(330px, 22vw);
+  gap: 24px;
+  max-width: 1152px;
   margin: 0 auto;
-  align-content: flex-start;
 }
 
 .foot p {
-  max-width: 300px;
+  max-width: 320px;
   font-size: 14px;
-  line-height: 1.5;
-  color: var(--primary-muted);
+  color: var(--on-ink-muted);
 }
 
 .foot strong {
   display: block;
   margin-bottom: 4px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--on-ink);
 }
 
 .foot nav {
@@ -219,84 +182,66 @@ a {
 }
 
 .foot a {
-  min-height: 44px;
   display: flex;
   align-items: center;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  color: #ffffff;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--on-ink);
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 860px) {
   :root {
-    --scene: 440px;
+    --tabbar: calc(64px + env(safe-area-inset-bottom));
   }
 
-  .scene div {
-    left: auto;
-    right: -20px;
-    width: 1097px;
-    transform: none;
-  }
-
-  .foot {
-    background-position: left bottom;
-  }
-
-  .scene[data-scene="beranda"] div {
-    right: 50%;
-    width: 1440px;
-    transform: translateX(50%);
-  }
-}
-
-@media (max-width: 760px) {
-  :root {
-    --scene: 430px;
-  }
-
-  body:has([data-scene="beranda"]) {
-    --scene: 830px;
-  }
-
-  .scene div {
-    right: -24px;
-    width: 857px;
-  }
-
-  /* Potongan khusus layar kecil supaya motor dan warung tetap terlihat. */
-  .scene[data-scene="beranda"] div {
-    right: 50%;
-    width: max(100%, 390px);
-    aspect-ratio: 390 / 830;
-    background-image: url(/scene/beranda-hp.svg) !important;
+  .nav > div {
+    gap: 12px;
+    min-height: 56px;
+    padding: 0 16px;
   }
 
   .nav-menu {
     display: none;
   }
 
-  .nav a.nav-brand {
-    flex: 1;
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
   }
 
-  .nav-more {
-    display: block;
+  .tabs a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 63px;
+    border-top: 3px solid transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tabs a[aria-current="page"] {
+    border-top-color: var(--accent);
+    color: var(--ink);
+    background: var(--accent-soft);
   }
 
   .foot {
-    background-position: -60px bottom;
-  }
-
-  .foot > div {
-    min-height: 420px;
+    padding: 32px 16px;
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .nav {
-    background: var(--night);
-    backdrop-filter: none;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

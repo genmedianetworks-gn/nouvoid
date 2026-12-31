@@ -38,7 +38,7 @@ export function Shop({ token }: { token: string | null }) {
           </Pressable>
         ))
       )}
-      <Button label="Muat ulang" onPress={list.reload} />
+      <Button secondary label="Muat ulang" onPress={list.reload} />
     </Card>
   );
 }
@@ -50,7 +50,7 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
 
   return (
     <Card title="Detail produk">
-      <Button label="Kembali ke katalog" onPress={back} />
+      <Button secondary label="Kembali ke katalog" onPress={back} />
       {product.error && <Failed message={product.error} retry={product.reload} />}
       {!data ? (
         !product.error && <ActivityIndicator />
@@ -135,7 +135,7 @@ function Checkout({ token, product, ordered }: { token: string; product: Product
       ))}
       <Text style={styles.subheading}>Cara kirim</Text>
       {rates.map((r) => (
-        <Button key={r.id} label={`${r.id === rate ? '● ' : '○ '}${r.name} · ${rupiah(r.fee)}`} onPress={() => change(() => setRate(r.id))} />
+        <Button key={r.id} secondary label={`${r.id === rate ? '● ' : '○ '}${r.name} · ${rupiah(r.fee)}`} onPress={() => change(() => setRate(r.id))} />
       ))}
       <TextInput accessibilityLabel="Jumlah" placeholder="Jumlah" keyboardType="number-pad" value={quantity} onChangeText={(v) => change(() => setQuantity(v))} style={styles.input} />
       <TextInput accessibilityLabel="Nama penerima" placeholder="Nama penerima" value={name} onChangeText={(v) => change(() => setName(v))} style={styles.input} />

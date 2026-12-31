@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { api, ApiError, type Organization, type Page } from './api';
 import { rupiah } from './finance';
 import { newKey, STATUS_LABELS, type MemberRegistration, type RegistrationOptions } from './registration-types';
-import { Button, Card, styles } from './ui';
+import { Button, Card, styles, fonts } from './ui';
 
 type Data = {
   rows: MemberRegistration[];
@@ -44,7 +44,7 @@ export function MyRegistration({ token, changed }: { token: string; changed: () 
           <Text style={styles.text} accessibilityRole="alert">
             {error}
           </Text>
-          <Button label="Coba lagi" onPress={load} />
+          <Button secondary label="Coba lagi" onPress={load} />
         </>
       ) : data === null ? (
         <ActivityIndicator />
@@ -98,7 +98,7 @@ function Row({ token, row, changed }: { token: string; row: MemberRegistration; 
           {error}
         </Text>
       )}
-      {row.can_cancel && <Button label="Batalkan" disabled={busy} onPress={cancel} />}
+      {row.can_cancel && <Button secondary label="Batalkan" disabled={busy} onPress={cancel} />}
     </View>
   );
 }
@@ -111,7 +111,7 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
       onPress={onPress}
       style={styles.input}
     >
-      <Text style={[styles.text, { lineHeight: 44 }, selected && { fontWeight: '700' }]}>
+      <Text style={[styles.text, { lineHeight: 44 }, selected && { fontFamily: fonts.bold }]}>
         {selected ? '● ' : '○ '}
         {label}
       </Text>

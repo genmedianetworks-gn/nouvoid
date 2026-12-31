@@ -16,8 +16,8 @@ export function Elections() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Pemilihan pengurus</h1>
-      <p>
-        <Link href="/kepengurusan">Kepengurusan</Link> · <Link href="/keputusan">Keputusan dan banding</Link>
+      <p className={styles.subnav}>
+        <Link href="/kepengurusan">Kepengurusan</Link>  <Link href="/keputusan">Keputusan dan banding</Link>
       </p>
       {token ? (
         <SignedIn key={token} token={token} />

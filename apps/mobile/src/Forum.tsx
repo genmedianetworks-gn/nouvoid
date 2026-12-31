@@ -57,7 +57,7 @@ export function Failed({ message, retry }: { message: string; retry?: () => void
       <Text style={styles.text} accessibilityRole="alert">
         {message}
       </Text>
-      {retry && <Button label="Coba lagi" onPress={retry} />}
+      {retry && <Button secondary label="Coba lagi" onPress={retry} />}
     </>
   );
 }
@@ -75,7 +75,7 @@ export function MyForum({ token }: { token: string }) {
   }
 
   return (
-    <Card title="Forum">
+    <Card title="Threads">
       {rules.data && !rules.data.data.accepted && (
         <>
           {rules.data.data.rules.map((rule) => (
@@ -95,7 +95,7 @@ export function MyForum({ token }: { token: string }) {
         categories.data.data.map((c) => (
           <Button
             key={c.id}
-            label={category?.id === c.id ? `● ${c.name}` : c.name}
+            secondary label={category?.id === c.id ? `● ${c.name}` : c.name}
             onPress={() => {
               setCategory(c);
               setThread(null);
@@ -188,7 +188,7 @@ function ThreadDetail({ token, id, back }: { token: string; id: number; back: ()
     return (
       <>
         <Failed message={thread.error} retry={thread.reload} />
-        <Button label="Kembali" onPress={back} />
+        <Button secondary label="Kembali" onPress={back} />
       </>
     );
   }
@@ -197,7 +197,7 @@ function ThreadDetail({ token, id, back }: { token: string; id: number; back: ()
 
   return (
     <View style={styles.stack}>
-      <Button label="Kembali" onPress={back} />
+      <Button secondary label="Kembali" onPress={back} />
       <Text style={styles.subheading}>{data.title}</Text>
       <Text style={styles.muted}>
         {data.author.name}
@@ -230,7 +230,7 @@ function ThreadDetail({ token, id, back }: { token: string; id: number; back: ()
             style={styles.input}
             value={body}
           />
-          {parent && <Button label="Batal membalas komentar" onPress={() => setParent(null)} />}
+          {parent && <Button secondary label="Batal membalas komentar" onPress={() => setParent(null)} />}
           {error && <Failed message={error} />}
           <Button label="Kirim balasan" disabled={busy || !body.trim()} onPress={submit} />
         </>
@@ -269,17 +269,17 @@ function Safety({
 
   return (
     <>
-      <Button label={open ? 'Tutup' : 'Laporkan atau blokir'} onPress={() => setOpen(!open)} />
+      <Button secondary label={open ? 'Tutup' : 'Laporkan atau blokir'} onPress={() => setOpen(!open)} />
       {open && (
         <>
           {sent ? (
             <Text style={styles.text}>Laporan terkirim.</Text>
           ) : (
             REPORT_REASONS.map((r) => (
-              <Button key={r} label={`Laporkan: ${r.replaceAll('_', ' ')}`} disabled={busy} onPress={() => send(r)} />
+              <Button key={r} secondary label={`Laporkan: ${r.replaceAll('_', ' ')}`} disabled={busy} onPress={() => send(r)} />
             ))
           )}
-          <Button label={`Blokir ${author.name}`} disabled={busy} onPress={blockAuthor} />
+          <Button secondary label={`Blokir ${author.name}`} disabled={busy} onPress={blockAuthor} />
           {error && <Failed message={error} />}
         </>
       )}

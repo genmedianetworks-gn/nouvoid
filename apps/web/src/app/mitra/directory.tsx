@@ -38,8 +38,8 @@ export function Directory() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Direktori mitra</h1>
-      <p>
-        <Link href="/paket">Paket mitra</Link> · <Link href="/mitra-saya">Mitra saya</Link>
+      <p className={styles.subnav}>
+        <Link href="/paket">Paket mitra</Link>  <Link href="/mitra-saya">Mitra saya</Link>
       </p>
       <form onSubmit={search} className={styles.form}>
         <label>

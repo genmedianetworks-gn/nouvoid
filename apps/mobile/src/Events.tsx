@@ -17,7 +17,7 @@ import { Attendance } from './MyAttendance';
 import { newKey } from './registration-types';
 import { Doorprize } from './Doorprize';
 import { TicketShop } from './Tickets';
-import { Button, Card, styles } from './ui';
+import { Button, Card, DateBox, styles } from './ui';
 
 /** Muat ulang dari server; data lama tetap tampil selagi memuat. */
 export function useFetch<T>(load: () => Promise<T>, key: string) {
@@ -35,6 +35,34 @@ export function useFetch<T>(load: () => Promise<T>, key: string) {
   return { data, error, reload };
 }
 
+/** Kopdar paling dekat, untuk Beranda. */
+export function NextEvent({ open }: { open: () => void }) {
+  const list = useFetch(() => api<Page<EventSummary>>('/events?when=akan_datang'), 'beranda');
+  if (list.error) return <Failed message={list.error} retry={list.reload} />;
+  if (!list.data) return <ActivityIndicator />;
+  const event = list.data.data[0];
+
+  return (
+    <Pressable accessibilityRole="button" onPress={open} style={styles.next}>
+      {event ? (
+        <>
+          <Text style={styles.nextDay} maxFontSizeMultiplier={1.2}>
+            {Number(event.starts_at.slice(8, 10))}
+          </Text>
+          <Text style={styles.nextText}>{wib(event.starts_at)}</Text>
+          <Text style={styles.nextTitle}>{event.title}</Text>
+          <Text style={styles.nextText}>{event.location}</Text>
+        </>
+      ) : (
+        <Text style={styles.nextTitle}>Belum ada jadwal kopdar</Text>
+      )}
+      <View style={styles.nextAction}>
+        <Text style={styles.nextActionText}>Buka Agenda</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Daftar dan detail event. Bisa dipakai tanpa login. */
 export function Events({ token }: { token: string | null }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -48,7 +76,7 @@ export function Events({ token }: { token: string | null }) {
 
   return (
     <Card title="Event">
-      <Button label={past ? 'Lihat yang akan datang' : 'Lihat yang sudah lewat'} onPress={() => setPast(!past)} />
+      <Button secondary label={past ? 'Lihat yang akan datang' : 'Lihat yang sudah lewat'} onPress={() => setPast(!past)} />
       {list.error ? (
         <Failed message={list.error} retry={list.reload} />
       ) : !list.data ? (
@@ -57,16 +85,21 @@ export function Events({ token }: { token: string | null }) {
         <Text style={styles.text}>Belum ada event.</Text>
       ) : (
         list.data.data.map((event) => (
-          <Pressable key={event.id} accessibilityRole="button" onPress={() => setSelected(event.id)} style={{ minHeight: 48 }}>
-            <Text style={styles.subheading}>{event.title}</Text>
-            <Text style={styles.muted}>
-              {event.organization.name} · {wib(event.starts_at)}
-            </Text>
-            <Text style={styles.muted}>{EVENT_STATUS[event.status]} · {event.mode === 'berbayar' ? 'berbayar' : 'gratis'}</Text>
+          <Pressable key={event.id} accessibilityRole="button" onPress={() => setSelected(event.id)} style={styles.row}>
+            <DateBox iso={event.starts_at} />
+            <View style={styles.grow}>
+              <Text style={styles.subheading}>{event.title}</Text>
+              <Text style={styles.muted}>
+                {event.organization.name} · {wib(event.starts_at)}
+              </Text>
+              <Text style={styles.muted}>
+                {EVENT_STATUS[event.status]} · {event.mode === 'berbayar' ? 'berbayar' : 'gratis'}
+              </Text>
+            </View>
           </Pressable>
         ))
       )}
-      <Button label="Muat ulang" onPress={list.reload} />
+      <Button secondary label="Muat ulang" onPress={list.reload} />
     </Card>
   );
 }
@@ -77,7 +110,7 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
 
   return (
     <Card title="Detail event">
-      <Button label="Kembali ke daftar" onPress={back} />
+      <Button secondary label="Kembali ke daftar" onPress={back} />
       {event.error && <Failed message={event.error} retry={event.reload} />}
       {!data ? (
         !event.error && <ActivityIndicator />
@@ -131,7 +164,7 @@ function Member({ token, event, changed }: { token: string; event: EventDetail; 
           <Attendance registration={current} />
           {current.can_cancel && (
             <Button
-              label="Batal hadir"
+              secondary label="Batal hadir"
               disabled={busy}
               onPress={async () => {
                 if (await run(() => api(`/event-registrations/${current.id}/cancel`, { method: 'POST', token }))) after();
@@ -211,7 +244,7 @@ function Guest({ event, changed }: { event: EventDetail; changed: () => void }) 
       {mine ? (
         <>
           <Attendance registration={mine} />
-          {mine.can_cancel && <Button label="Batal hadir" disabled={busy} onPress={() => forget(true)} />}
+          {mine.can_cancel && <Button secondary label="Batal hadir" disabled={busy} onPress={() => forget(true)} />}
           {mine.status === 'batal' && <Button label="Daftar lagi" disabled={busy} onPress={() => forget(false)} />}
         </>
       ) : event.registration_open ? (

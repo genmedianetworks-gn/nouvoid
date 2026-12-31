@@ -17,8 +17,8 @@ export function Governance() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Komunitas</h1>
-      <p>
-        <Link href="/dokumen">Dokumen organisasi</Link> · <Link href="/keputusan">Keputusan dan banding</Link> ·{" "}
+      <p className={styles.subnav}>
+        <Link href="/dokumen">Dokumen organisasi</Link>  <Link href="/keputusan">Keputusan dan banding</Link> 
         <Link href="/pemilihan">Pemilihan</Link>
       </p>
       {token ? (
@@ -68,9 +68,6 @@ function SignedIn({ token }: { token: string }) {
             )
           }
         </Loaded>
-        <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-          Keluar
-        </button>
       </Card>
       <Boards token={token} />
       <HeadClaims token={token} />

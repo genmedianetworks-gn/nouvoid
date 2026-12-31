@@ -51,7 +51,7 @@ export function Documents({ token }: { token: string | null }) {
             <Text style={styles.muted}>
               {d.organization.name} · {d.status} · {d.visibility}
             </Text>
-            <Button label={`Buka ${d.title}`} onPress={() => open(d.id)} />
+            <Button secondary label={`Buka ${d.title}`} onPress={() => open(d.id)} />
           </View>
         ))
       )}

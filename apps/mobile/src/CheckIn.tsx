@@ -65,7 +65,7 @@ export function CheckIn({ token, event }: { token: string; event: EventDetail })
               checkIn({ code: data });
             }}
           />
-          <Button label="Tutup kamera" onPress={() => setScanning(false)} />
+          <Button secondary label="Tutup kamera" onPress={() => setScanning(false)} />
         </>
       ) : (
         <Button label="Pindai QR" disabled={busy} onPress={scan} />

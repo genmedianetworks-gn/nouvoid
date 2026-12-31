@@ -10,8 +10,10 @@ import styles from "../bukti/proof.module.css";
 
 export function Links() {
   return (
-    <p>
-      <Link href="/forum">Threads</Link> · <Link href="/listing">Marketplace</Link> · <Link href="/laporan">Laporan saya</Link> ·{" "}
+    <p className={styles.subnav}>
+      <Link href="/forum">Threads</Link>
+      <Link href="/listing">Marketplace</Link>
+      <Link href="/laporan">Laporan saya</Link>
       <Link href="/moderasi">Moderasi</Link>
     </p>
   );
@@ -71,7 +73,7 @@ export function RulesCard({ token, version, changed }: { token: string; version:
 
 export function Gallery({ photos }: { photos: Photo[] }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div data-gallery="" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {photos.map((photo) => (
         <a key={photo.id} href={photo.variants.full.url} target="_blank" rel="noreferrer">
           {/* URL sementara dari API, tidak lewat pengoptimal gambar Next. */}

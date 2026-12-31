@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Forum } from "./forum";
 
-export const metadata: Metadata = { title: "Threads (pembuktian)" };
+export const metadata: Metadata = { title: "Threads" };
 
 export default function Page() {
   return <Forum />;

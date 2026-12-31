@@ -36,7 +36,7 @@ export function Detail({ id }: { id: string }) {
           ) : (
             <Guest event={event} changed={changed} />
           )}
-          <p>
+          <p className={styles.subnav}>
             {event.can_attend && <Link href={`/event/${id}/peserta`}>Daftar hadir dan check-in</Link>}{" "}
             {event.can_manage_committee && <Link href={`/event/${id}/panitia`}>Panitia</Link>}{" "}
             {(event.can_budget || event.can_view_cash) && <Link href={`/event/${id}/anggaran`}>Anggaran</Link>}{" "}

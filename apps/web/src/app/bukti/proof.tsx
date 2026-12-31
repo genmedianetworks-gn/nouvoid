@@ -35,8 +35,8 @@ export function Proof() {
           <p>Belum masuk.</p>
           {notice && <p role="status">{notice}</p>}
           <LoginForm onDone={() => setNotice(null)} />
-          <p>
-            <Link href="/daftar">Buat akun baru</Link> · <Link href="/lupa-password">Lupa password</Link>
+          <p className={styles.subnav}>
+            <Link href="/daftar">Buat akun baru</Link>  <Link href="/lupa-password">Lupa password</Link>
           </p>
         </Card>
       )}

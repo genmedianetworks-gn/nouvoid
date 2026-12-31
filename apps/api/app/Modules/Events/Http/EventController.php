@@ -40,7 +40,7 @@ class EventController extends Controller
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['when'] ?? null, fn ($q, $when) => $q->where('ends_at', $when === 'lampau' ? '<' : '>=', now()))
-            ->orderByDesc('starts_at')->orderByDesc('id'));
+            ->orderBy('starts_at', ($filters['when'] ?? null) === 'akan_datang' ? 'asc' : 'desc')->orderByDesc('id'));
     }
 
     /** Termasuk draf: event organisasi yang saya urus dan event tempat saya menjadi panitia. */

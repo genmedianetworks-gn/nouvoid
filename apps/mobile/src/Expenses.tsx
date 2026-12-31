@@ -56,7 +56,7 @@ export function MyExpenses({ token }: { token: string }) {
           <Text style={styles.text} accessibilityRole="alert">
             {error}
           </Text>
-          <Button label="Coba lagi" onPress={load} />
+          <Button secondary label="Coba lagi" onPress={load} />
         </>
       ) : rows === null ? (
         <ActivityIndicator />
@@ -80,7 +80,7 @@ export function MyExpenses({ token }: { token: string }) {
               )}
             </View>
           ))}
-          <Button label="Muat ulang" onPress={load} />
+          <Button secondary label="Muat ulang" onPress={load} />
         </>
       )}
     </Card>

@@ -6,69 +6,48 @@ import { useToken } from "./bukti/session";
 
 // Alamat pertama adalah tujuan menu; sisanya halaman lain di bagian yang sama.
 const ITEMS = [
-  ["Threads", ["/forum"]],
-  ["Marketplace", ["/listing", "/merchandise", "/mitra"]],
-  ["Komunitas", ["/kepengurusan", "/dokumen", "/keputusan", "/pemilihan"]],
-  ["Agenda", ["/event"]],
+  ["Threads", ["/forum"], "M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"],
+  ["Marketplace", ["/listing", "/merchandise", "/mitra"], "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"],
+  ["Komunitas", ["/kepengurusan", "/dokumen", "/keputusan", "/pemilihan"], "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"],
+  ["Agenda", ["/event"], "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"],
 ] as const;
 
-// Gambar suasana di kepala halaman. Awalan yang cocok lebih dulu yang dipakai.
-const SCENES = [
-  ["/forum", "threads"],
-  ["/listing", "marketplace"],
-  ["/merchandise", "marketplace"],
-  ["/pesanan", "marketplace"],
-  ["/penjual", "marketplace"],
-  ["/mitra", "mitra"],
-  ["/paket", "mitra"],
-  ["/screening", "mitra"],
-  ["/event/", "event"],
-  ["/event", "agenda"],
-  ["/sponsor-saya", "event"],
-  ["/laporan-organisasi", "kas"],
-  ["/buku-kas", "kas"],
-  ["/iuran", "kas"],
-  ["/pembayaran", "kas"],
-  ["/pengeluaran", "kas"],
-  ["/persetujuan", "rapat"],
-  ["/pemilihan", "rapat"],
-  ["/keputusan", "rapat"],
-  ["/moderasi", "rapat"],
-  ["/laporan", "rapat"],
-] as const;
+const HOME = ["Beranda", ["/"], "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"] as const;
 
 export function Nav() {
   const path = usePathname();
   const token = useToken();
-  const scene = path === "/" ? "beranda" : (SCENES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "komunitas");
-  const menu = ITEMS.map(([label, paths]) => (
-    <Link key={label} href={paths[0]} aria-current={paths.some((p) => path.startsWith(p)) ? "page" : undefined}>
-      {label}
-    </Link>
-  ));
+  const current = (paths: readonly string[]) =>
+    paths.some((p) => (p === "/" ? path === "/" : path.startsWith(p))) ? "page" : undefined;
 
   return (
     <>
-      <div className="scene" data-scene={scene} aria-hidden="true">
-        <div style={{ backgroundImage: `url(/scene/${scene}.svg)` }} />
-      </div>
-      <nav className="nav" aria-label="Menu utama">
-        <Link href="/" className="nav-brand" aria-current={path === "/" ? "page" : undefined}>
-          Nouvo Indonesia
-        </Link>
-        <div className="nav-menu">{menu}</div>
-        <Link href="/akun" className="nav-account" aria-current={path.startsWith("/akun") ? "page" : undefined}>
-          {token ? "Akun" : "Masuk"}
-        </Link>
-        {/* `key` menutup menu kembali sesudah pindah halaman. */}
-        <details key={path} className="nav-more">
-          <summary aria-label="Buka menu">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M3 7h16M3 15h16" />
+      <header className="nav">
+        <div>
+          <Link href="/" className="nav-brand">
+            Nouvo Indonesia
+          </Link>
+          <nav className="nav-menu" aria-label="Menu utama">
+            {ITEMS.map(([label, paths]) => (
+              <Link key={label} href={paths[0]} aria-current={current(paths)}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link href="/akun" className="nav-account" aria-current={current(["/akun"])}>
+            {token ? "Akun" : "Masuk"}
+          </Link>
+        </div>
+      </header>
+      <nav className="tabs" aria-label="Menu bawah">
+        {[HOME, ...ITEMS].map(([label, paths, icon]) => (
+          <Link key={label} href={paths[0]} aria-current={current(paths)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={icon} />
             </svg>
-          </summary>
-          <div>{menu}</div>
-        </details>
+            {label}
+          </Link>
+        ))}
       </nav>
     </>
   );

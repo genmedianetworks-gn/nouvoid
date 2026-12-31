@@ -3,25 +3,27 @@
 import { useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Card, LoginForm } from "../bukti/proof";
-import { setToken, useToken } from "../bukti/session";
+import { useToken } from "../bukti/session";
 import styles from "../bukti/proof.module.css";
 
 /** Kerangka halaman pembuktian Stage 3A: login, keluar, dan tautan antar halaman. */
-export function Shell({ title, children }: { title: string; children: (token: string) => ReactNode }) {
+export function Shell({ title, links = true, children }: { title: string; links?: boolean; children: (token: string) => ReactNode }) {
   const token = useToken();
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>{title}</h1>
-      <p>
-        <a href="/registrasi">Registrasi</a> · <a href="/antrean">Antrean</a> · <a href="/anggota">Anggota</a> ·{" "}
-        <a href="/pembayaran">Pembayaran</a> · <a href="/iuran">Iuran</a>
-      </p>
+      {links && (
+        <p className={styles.subnav}>
+          <a href="/registrasi">Registrasi</a>
+          <a href="/antrean">Antrean</a>
+          <a href="/anggota">Anggota</a>
+          <a href="/pembayaran">Pembayaran</a>
+          <a href="/iuran">Iuran</a>
+        </p>
+      )}
       {token ? (
         <div key={token} className={styles.form}>
-          <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-            Keluar
-          </button>
           {children(token)}
         </div>
       ) : (

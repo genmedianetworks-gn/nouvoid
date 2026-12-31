@@ -13,7 +13,7 @@ import { Gallery, useSend } from "../komunitas/parts";
 import { Shell } from "../registrasi/shell";
 
 export function MyPartners() {
-  return <Shell title="Mitra saya">{(token) => <Mine token={token} />}</Shell>;
+  return <Shell title="Mitra saya" links={false}>{(token) => <Mine token={token} />}</Shell>;
 }
 
 function Mine({ token }: { token: string }) {
@@ -23,8 +23,8 @@ function Mine({ token }: { token: string }) {
 
   return (
     <>
-      <p>
-        <Link href="/paket">Paket mitra</Link> · <Link href="/mitra">Direktori</Link> · <Link href="/screening">Screening</Link>
+      <p className={styles.subnav}>
+        <Link href="/paket">Paket mitra</Link>  <Link href="/mitra">Direktori</Link>  <Link href="/screening">Screening</Link>
       </p>
       <Loaded {...partners}>
         {({ data }) => (

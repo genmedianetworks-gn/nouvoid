@@ -44,7 +44,7 @@ export function MyBills({
           <Text style={styles.text} accessibilityRole="alert">
             {error}
           </Text>
-          <Button label="Coba lagi" onPress={load} />
+          <Button secondary label="Coba lagi" onPress={load} />
         </>
       ) : bills === null ? (
         <ActivityIndicator />
@@ -61,7 +61,7 @@ export function MyBills({
               {bill.has_pending_payment ? ' · menunggu verifikasi' : ''}
             </Text>
             <Button
-              label={selected === bill.id ? 'Tutup' : 'Detail'}
+              secondary label={selected === bill.id ? 'Tutup' : 'Detail'}
               onPress={() => setSelected(selected === bill.id ? null : bill.id)}
             />
             {selected === bill.id && <Detail token={token} id={bill.id} changed={load} />}
@@ -149,7 +149,7 @@ function Detail({ token, id, changed }: { token: string; id: number; changed: ()
             style={styles.input}
             value={date}
           />
-          <Button label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
+          <Button secondary label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
           {proof && <Image source={{ uri: proof.uri }} style={styles.preview} resizeMode="contain" />}
           <Button
             label={busy ? 'Mengunggah…' : 'Unggah bukti'}

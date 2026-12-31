@@ -12,7 +12,7 @@ import { Gallery, Links, ReportForm, RulesCard, useSend } from "../komunitas/par
 import { Shell } from "../registrasi/shell";
 
 export function Market() {
-  return <Shell title="Marketplace">{(token) => <Listings token={token} />}</Shell>;
+  return <Shell title="Marketplace" links={false}>{(token) => <Listings token={token} />}</Shell>;
 }
 
 function Listings({ token }: { token: string }) {

@@ -24,7 +24,7 @@ export function Governance({ token }: { token: string }) {
         <ActivityIndicator />
       ) : (
         organizations.data.data.map((o) => (
-          <Button key={o.id} label={o.name} disabled={selected?.id === o.id} onPress={() => setSelected(o)} />
+          <Button key={o.id} secondary label={o.name} disabled={selected?.id === o.id} onPress={() => setSelected(o)} />
         ))
       )}
       {selected && <BoardView key={selected.id} token={token} organization={selected} />}

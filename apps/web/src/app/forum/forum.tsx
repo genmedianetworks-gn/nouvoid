@@ -5,7 +5,7 @@ import { api, type Page } from "@/lib/api";
 import { uploadPhotos, type Category, type ThreadSummary } from "@/lib/community";
 import { newKey } from "@/lib/registration";
 import { Card, LoginForm, Loaded } from "../bukti/proof";
-import { setToken, useToken } from "../bukti/session";
+import { useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
 import { Links, RulesCard, useSend } from "../komunitas/parts";
@@ -19,9 +19,6 @@ export function Forum() {
       <Links />
       {token ? (
         <>
-          <button type="button" className={styles.secondary} onClick={() => setToken(null)}>
-            Keluar
-          </button>
           <Member key={token} token={token} />
         </>
       ) : (

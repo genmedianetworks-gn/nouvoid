@@ -12,7 +12,7 @@ import { Frame } from "./parts";
 
 type Managed = Page<EventSummary> & { can_create_for: { id: number; name: string }[] };
 
-function Events({ rows }: { rows: EventSummary[] }) {
+export function Events({ rows }: { rows: EventSummary[] }) {
   if (rows.length === 0) return <p>Belum ada event.</p>;
 
   return (
@@ -52,13 +52,16 @@ export function List() {
 
   return (
     <Frame title="Agenda">
-      <label>
-        Tampilkan{" "}
-        <select value={when} onChange={(e) => setWhen(e.target.value)}>
-          <option value="akan_datang">Akan datang</option>
-          <option value="lampau">Sudah lewat</option>
-        </select>
-      </label>
+      <div className={styles.pager} role="group" aria-label="Tampilkan event">
+        {[
+          ["akan_datang", "Akan datang"],
+          ["lampau", "Sudah lewat"],
+        ].map(([value, label]) => (
+          <button key={value} type="button" className={styles.secondary} aria-pressed={when === value} onClick={() => setWhen(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <Card title="Event terbuka">
         <Loaded {...events}>{({ data }) => <Events rows={data} />}</Loaded>
       </Card>

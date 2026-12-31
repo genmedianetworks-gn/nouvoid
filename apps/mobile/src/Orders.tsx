@@ -31,12 +31,12 @@ export function MyOrders({ token }: { token: string }) {
             <Text style={styles.muted}>
               {ORDER_STATUS[order.status]} · {order.seller.name}
             </Text>
-            <Button label={selected === order.id ? 'Tutup' : 'Rincian'} onPress={() => setSelected(selected === order.id ? null : order.id)} />
+            <Button secondary label={selected === order.id ? 'Tutup' : 'Rincian'} onPress={() => setSelected(selected === order.id ? null : order.id)} />
             {selected === order.id && <Detail token={token} order={order} changed={list.reload} />}
           </View>
         ))
       )}
-      <Button label="Muat ulang" onPress={list.reload} />
+      <Button secondary label="Muat ulang" onPress={list.reload} />
     </Card>
   );
 }
@@ -103,7 +103,7 @@ function Detail({ token, order, changed }: { token: string; order: Order; change
             Transfer {rupiah(order.total)} ke {invoice.account.bank_name} {invoice.account.account_number} a.n. {invoice.account.account_holder}
           </Text>
           <TextInput accessibilityLabel="Tanggal transfer (YYYY-MM-DD)" value={date} onChangeText={setDate} style={styles.input} />
-          <Button label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
+          <Button secondary label={proof ? 'Ganti bukti' : 'Pilih bukti dari galeri'} onPress={pick} />
           {proof && <Image source={{ uri: proof.uri }} style={styles.preview} resizeMode="contain" />}
           <Button
             label={busy ? 'Mengunggah…' : 'Unggah bukti'}
@@ -117,7 +117,7 @@ function Detail({ token, order, changed }: { token: string; order: Order; change
         </>
       )}
       {actions.cancel && (
-        <Button label="Batalkan pesanan" disabled={busy} onPress={() => act(() => api(`/orders/${order.id}/cancel`, { method: 'POST', token }))} />
+        <Button secondary label="Batalkan pesanan" disabled={busy} onPress={() => act(() => api(`/orders/${order.id}/cancel`, { method: 'POST', token }))} />
       )}
       {actions.complete && (
         <Button label="Barang sudah diterima" disabled={busy} onPress={() => act(() => api(`/orders/${order.id}/complete`, { method: 'POST', token }))} />

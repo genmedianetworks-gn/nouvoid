@@ -21,7 +21,7 @@ export function AccountDeletion({ token }: { token: string }) {
 
   return (
     <Card title="Hapus akun">
-      {open ? <Status token={token} /> : <Button label="Lihat pilihan hapus akun" onPress={() => setOpen(true)} />}
+      {open ? <Status token={token} /> : <Button secondary label="Lihat pilihan hapus akun" onPress={() => setOpen(true)} />}
     </Card>
   );
 }
@@ -53,7 +53,7 @@ function Status({ token }: { token: string }) {
         <Text style={styles.text} accessibilityRole="alert">
           {failed}
         </Text>
-        <Button label="Coba lagi" onPress={reload} />
+        <Button secondary label="Coba lagi" onPress={reload} />
       </>
     );
   }
@@ -74,7 +74,7 @@ function Status({ token }: { token: string }) {
         </Text>
         {alert}
         <Button
-          label="Batalkan penghapusan"
+          secondary label="Batalkan penghapusan"
           disabled={busy}
           onPress={async () => {
             if (await run(() => api('/me/deletion', { method: 'DELETE', token }))) reload();
