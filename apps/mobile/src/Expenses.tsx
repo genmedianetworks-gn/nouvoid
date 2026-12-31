@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { api, ApiError, type Page } from './api';
 import { rupiah } from './finance';
-import { Button, Card, styles } from './ui';
+import { Button, Card, Photo, styles, VoteBar } from './ui';
 
 type Expense = {
   id: number;
@@ -65,18 +65,20 @@ export function MyExpenses({ token }: { token: string }) {
           <Text style={styles.text}>Menunggu suara Anda: {rows.waiting}</Text>
           {rows.expenses.length === 0 && <Text style={styles.text}>Belum ada pengajuan.</Text>}
           {rows.expenses.map((expense) => (
-            <View key={expense.id}>
-              <Text style={styles.subheading}>
-                {expense.category} · {rupiah(expense.amount)}
-              </Text>
+            <View key={expense.id} style={styles.tile}>
+              <Photo name={`expense-${expense.id}`} />
+              <Text style={styles.price}>{rupiah(expense.amount)}</Text>
+              <Text style={styles.subheading}>{expense.category}</Text>
               <Text style={styles.muted}>
                 {expense.organization.name} · {STATUS_LABELS[expense.status] ?? expense.status}
               </Text>
               {expense.tally && (
-                <Text style={styles.muted}>
-                  Setuju {expense.tally.approve}/{expense.tally.minimum} · tolak {expense.tally.reject} ·
-                  belum {expense.tally.waiting}
-                </Text>
+                <>
+                  <VoteBar yes={expense.tally.approve + expense.tally.auto} no={expense.tally.reject} waiting={expense.tally.waiting} />
+                  <Text style={styles.muted}>
+                    Setuju {expense.tally.approve}/{expense.tally.minimum} · tolak {expense.tally.reject} · belum {expense.tally.waiting}
+                  </Text>
+                </>
               )}
             </View>
           ))}

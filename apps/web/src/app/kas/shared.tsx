@@ -9,6 +9,8 @@ import { Card, Loaded, LoginForm } from "../bukti/proof";
 import { setToken, useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
+import screen from "../screens.module.css";
+import { Avatar } from "../avatar";
 
 export function Screen({ title, children }: { title: string; children: (token: string) => ReactNode }) {
   const token = useToken();
@@ -162,37 +164,48 @@ export function Voting({
         Diajukan {request.submitter_name} · {request.organization.name}
       </p>
       {tally && (
-        <p className={styles.muted}>
-          Setuju {tally.approve} (minimal {tally.minimum}){tally.auto > 0 && ` + ${tally.auto} otomatis`} ·
-          tolak {tally.reject} · belum {tally.waiting}
-          {request.requires_unanimous
-            ? " · butuh semua suara, tanpa setuju otomatis"
-            : ` · tenggat ${request.voting_deadline_at?.slice(0, 16).replace("T", " ")} WIB`}
-        </p>
+        <>
+          <div className={screen.bar} aria-hidden="true">
+            <i className={screen.yes} style={{ flexGrow: tally.approve + tally.auto }} />
+            <i className={screen.no} style={{ flexGrow: tally.reject }} />
+            <i style={{ flexGrow: tally.waiting }} />
+          </div>
+          <p className={styles.muted}>
+            Setuju {tally.approve} (minimal {tally.minimum}){tally.auto > 0 && ` + ${tally.auto} otomatis`}, tolak {tally.reject}, belum {tally.waiting}.{" "}
+            {request.requires_unanimous
+              ? "Butuh semua suara, tanpa setuju otomatis."
+              : `Tenggat ${request.voting_deadline_at?.slice(0, 16).replace("T", " ")} WIB.`}
+          </p>
+        </>
       )}
       {request.awaiting_extra && <p role="status">Lewat tenggat, masih menunggu suara yang belum masuk.</p>}
       {request.rejection_reason && <p>Alasan: {request.rejection_reason}</p>}
       {request.approvals.length > 0 && (
-        <ul className={styles.list}>
+        <ul className={screen.rows}>
           {request.approvals.map((approval) => (
-            <li key={approval.id}>
-              {approval.name}:{" "}
-              {approval.decision
-                ? `${approval.decision}${approval.source === "otomatis" ? " (otomatis)" : ""}`
-                : approval.excused_reason
-                  ? `berhalangan (${approval.excused_reason})`
-                  : approval.lapsed
-                    ? "gugur, jabatan berakhir"
-                    : "belum memilih"}
-              {approval.reason && ` · ${approval.reason}`}
-              {approval.can_excuse && (
-                <ReasonForm
-                  label={`Alasan ${approval.name} berhalangan`}
-                  button="Tandai berhalangan"
-                  busy={busy}
-                  onSubmit={(reason) => send(`approvals/${approval.id}/excuse`, { reason })}
-                />
-              )}
+            <li key={approval.id} className={screen.row}>
+              <Avatar name={approval.name} />
+              <div>
+                <strong>{approval.name}</strong>
+                {approval.reason && <small>{approval.reason}</small>}
+                {approval.can_excuse && (
+                  <ReasonForm
+                    label={`Alasan ${approval.name} berhalangan`}
+                    button="Tandai berhalangan"
+                    busy={busy}
+                    onSubmit={(reason) => send(`approvals/${approval.id}/excuse`, { reason })}
+                  />
+                )}
+              </div>
+              <span>
+                {approval.decision
+                  ? `${approval.decision}${approval.source === "otomatis" ? " (otomatis)" : ""}`
+                  : approval.excused_reason
+                    ? `berhalangan (${approval.excused_reason})`
+                    : approval.lapsed
+                      ? "gugur, jabatan berakhir"
+                      : "belum memilih"}
+              </span>
             </li>
           ))}
         </ul>

@@ -6,7 +6,7 @@ import { API_URL } from './health';
 
 export type Author = { member_id: number; name: string };
 export type Category = { id: number; name: string; visibility: string; can_post: boolean };
-export type ThreadSummary = { id: number; title: string; status: string; author: Author; replies_count: number };
+export type ThreadSummary = { cover: string | null; id: number; title: string; status: string; author: Author; replies_count: number };
 export type Post = {
   id: number;
   depth: number;

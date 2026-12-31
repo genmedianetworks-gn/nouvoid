@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type Page } from './api';
 import {
@@ -13,7 +13,7 @@ import {
   type ThreadSummary,
 } from './community';
 import { newKey } from './registration-types';
-import { Button, Card, styles } from './ui';
+import { Avatar, Button, Card, Photo, styles } from './ui';
 
 /** Muat data dari server; `reload` dipanggil setelah ada perubahan. */
 export function useData<T>(path: string, token: string) {
@@ -92,16 +92,19 @@ export function MyForum({ token }: { token: string }) {
       ) : !categories.data ? (
         <ActivityIndicator />
       ) : (
-        categories.data.data.map((c) => (
-          <Button
-            key={c.id}
-            secondary label={category?.id === c.id ? `● ${c.name}` : c.name}
-            onPress={() => {
-              setCategory(c);
-              setThread(null);
-            }}
-          />
-        ))
+        <View style={styles.chips}>
+          {categories.data.data.map((c) => (
+            <Button
+              key={c.id}
+              secondary={category?.id !== c.id}
+              label={c.name}
+              onPress={() => {
+                setCategory(c);
+                setThread(null);
+              }}
+            />
+          ))}
+        </View>
       )}
       {thread ? (
         <ThreadDetail key={thread} token={token} id={thread} back={() => setThread(null)} />
@@ -144,7 +147,20 @@ function Threads({ token, category, open }: { token: string; category: Category;
       <Text style={styles.subheading}>{category.name}</Text>
       {list.data.data.length === 0 && <Text style={styles.text}>Belum ada thread.</Text>}
       {list.data.data.map((t) => (
-        <Button key={t.id} label={`${t.title} (${t.replies_count})`} onPress={() => open(t.id)} />
+        <Pressable key={t.id} accessibilityRole="button" onPress={() => open(t.id)} style={styles.tile}>
+          {t.cover ? <Image source={{ uri: t.cover }} style={styles.photo} /> : <Photo name={`thread-${t.id}`} />}
+          <View style={styles.tileBody}>
+            <Avatar name={t.author.name} />
+            <View style={styles.grow}>
+              <Text style={styles.subheading}>{t.title}</Text>
+              <Text style={styles.muted}>{t.author.name}</Text>
+            </View>
+            <View style={styles.count}>
+              <Text style={styles.countNumber}>{t.replies_count}</Text>
+              <Text style={styles.muted}>balasan</Text>
+            </View>
+          </View>
+        </Pressable>
       ))}
       {category.can_post ? (
         <>

@@ -8,6 +8,10 @@ import { Card, Loaded, LoginForm } from "../bukti/proof";
 import { setToken, useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
+import screen from "../screens.module.css";
+import { Avatar } from "../avatar";
+import { Events } from "../event/list";
+import type { EventSummary } from "@/lib/events";
 import { Manage } from "./manage";
 import { HeadClaims } from "./head-claims";
 
@@ -101,6 +105,7 @@ function Boards({ token }: { token: string }) {
                   ))}
                 </select>
               </label>
+              <Club key={`club-${id}`} id={id} name={data.find((o) => o.id === id)!.name} />
               <BoardDetail key={id} token={token} organization={id} />
               <Manage key={`manage-${id}`} token={token} organization={data.find((o) => o.id === id)!} />
             </>
@@ -108,6 +113,27 @@ function Boards({ token }: { token: string }) {
         }}
       </Loaded>
     </Card>
+  );
+}
+
+function Club({ id, name }: { id: number; name: string }) {
+  const events = useLoad("club-events", () => api<Page<EventSummary>>("/events?when=akan_datang"));
+  const mine = events.state.kind === "done" ? events.state.data.data.filter((e) => e.organization.id === id) : [];
+
+  return (
+    <>
+      <div className={screen.cover} />
+      <header className={screen.profile}>
+        <h2>{name}</h2>
+        <nav className={screen.actions} aria-label={`Halaman ${name}`}>
+          <Link href="/dokumen">Dokumen</Link>
+          <Link href="/keputusan">Keputusan</Link>
+          <Link href="/pemilihan">Pemilihan</Link>
+        </nav>
+      </header>
+      <h3>Yang akan datang</h3>
+      {mine.length === 0 ? <p className={styles.muted}>Belum ada jadwal.</p> : <Events rows={mine} />}
+    </>
   );
 }
 
@@ -136,15 +162,18 @@ function BoardDetail({ token, organization }: { token: string; organization: num
           {data.assignments.length === 0 ? (
             <p>Belum ada pengurus.</p>
           ) : (
-            <ul className={styles.list}>
+            <ul className={screen.rows}>
               {data.assignments.map((a) => (
-                <li key={a.id}>
+                <li key={a.id} className={screen.row}>
+                  <Avatar name={a.member_name} />
+                  <div>
                   <strong>{a.member_name}</strong>
-                  <span className={styles.muted}>
+                  <small>
                     {a.position}
                     {a.unit ? ` · ${a.unit}` : ""}
                     {a.supervisory ? " · badan pengawas" : ""}
-                  </span>
+                  </small>
+                  </div>
                 </li>
               ))}
             </ul>

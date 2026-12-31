@@ -9,6 +9,7 @@ import { Card, Loaded, LoginForm } from "../../bukti/proof";
 import { useToken } from "../../bukti/session";
 import { useLoad } from "../../bukti/use-load";
 import styles from "../../bukti/proof.module.css";
+import screen from "../../screens.module.css";
 import { Gallery, ReportForm, useSend } from "../../komunitas/parts";
 import { Summary } from "../directory";
 
@@ -16,6 +17,7 @@ export function Detail({ id }: { id: string }) {
   const token = useToken();
   const [version, setVersion] = useState(0);
   const changed = () => setVersion((n) => n + 1);
+  const [tab, setTab] = useState("ulasan");
   const partner = useLoad(`partner-${id}-${version}-${token}`, () => api<{ data: PartnerDetail }>(`/partners/${id}`, { token }));
   const reviews = useLoad(`reviews-${id}-${version}-${token}`, () => api<Page<Review>>(`/partners/${id}/reviews`, { token }));
 
@@ -27,22 +29,51 @@ export function Detail({ id }: { id: string }) {
       <Loaded {...partner}>
         {({ data }) => (
           <>
-            <h1 className={styles.title}>{data.business_name}</h1>
-            <Summary partner={data} />
-            <p>
-              Jam buka: {data.hours ?? "-"} · Layanan: {data.services ?? "-"}{" "}
-              {data.maps_url && (
-                <a href={data.maps_url} target="_blank" rel="noreferrer">
-                  Peta
-                </a>
-              )}
-            </p>
+            {data.highlights[0]?.media[0] ? (
+              // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan dari API
+              <img className={screen.cover} src={data.highlights[0].media[0].variants.full.url} alt="" />
+            ) : (
+              <div className={screen.cover} />
+            )}
+            <header className={screen.profile}>
+              <h1 className={styles.title}>{data.business_name}</h1>
+              <div className={screen.stats}>
+                <p>
+                  <b>{data.rating.count ? data.rating.average : "-"}</b>
+                  <span>rating anggota</span>
+                </p>
+                <p>
+                  <b>{data.rating.count}</b>
+                  <span>ulasan</span>
+                </p>
+                <p>
+                  <b>{data.listings.length}</b>
+                  <span>barang</span>
+                </p>
+              </div>
+              <Summary partner={data} />
+              <p>
+                Jam buka: {data.hours ?? "-"}. Layanan: {data.services ?? "-"}{" "}
+                {data.maps_url && (
+                  <a href={data.maps_url} target="_blank" rel="noreferrer">
+                    Peta
+                  </a>
+                )}
+              </p>
+            </header>
+            <div className={screen.tabs} role="group" aria-label="Isi profil">
+              {["ulasan", "barang"].map((name) => (
+                <button key={name} type="button" className={styles.secondary} aria-pressed={tab === name} onClick={() => setTab(name)}>
+                  {name === "ulasan" ? "Ulasan" : "Barang"}
+                </button>
+              ))}
+            </div>
             {data.highlights.map((highlight) => (
               <Card key={highlight.id} title={`Highlight ${highlight.title}`}>
                 <Gallery photos={highlight.media} />
               </Card>
             ))}
-            {data.listings.length > 0 && (
+            {tab === "barang" && data.listings.length > 0 && (
               <Card title="Listing">
                 <ul className={styles.list}>
                   {data.listings.map((listing) => (
@@ -65,6 +96,7 @@ export function Detail({ id }: { id: string }) {
           </>
         )}
       </Loaded>
+      {tab === "ulasan" && (
       <Card title="Ulasan anggota">
         <Loaded {...reviews}>
           {({ data }) =>
@@ -86,6 +118,7 @@ export function Detail({ id }: { id: string }) {
           }
         </Loaded>
       </Card>
+      )}
       {!token && (
         <Card title="Masuk sebagai anggota">
           <LoginForm onDone={() => {}} />

@@ -368,13 +368,6 @@
   background: var(--bg);
 }
 
-.tiles [data-gallery]:empty::before {
-  content: "Belum ada foto";
-  margin: auto;
-  color: var(--muted);
-  font-size: 14px;
-}
-
 .tiles [data-gallery] a:first-child {
   width: 100%;
 }
@@ -392,21 +385,6 @@
   font-size: 28px;
   font-weight: 700;
   line-height: 1.15;
-}
-
-/* Layar lebar: judul bagian di kolom kiri, isinya di kanan. */
-@media (min-width: 1000px) {
-  .card:has(> h2) {
-    min-height: 112px;
-    padding-left: 304px;
-  }
-
-  .card > h2 {
-    position: absolute;
-    top: 24px;
-    left: 24px;
-    width: 248px;
-  }
 }
 
 @media (max-width: 760px) {
@@ -433,5 +411,135 @@
 
   .form button[type="submit"] {
     align-self: stretch;
+  }
+}
+
+/* Foto contoh di setiap kartu. */
+.card::before,
+.list > li::before,
+.menu a::before {
+  content: "";
+  display: block;
+  height: 160px;
+  border-radius: var(--radius);
+  background: var(--line) var(--photo) center / cover;
+}
+
+.card:nth-of-type(6n + 1), .list > li:nth-of-type(6n + 1), .menu li:nth-of-type(6n + 1) { --photo: var(--p1); }
+.card:nth-of-type(6n + 2), .list > li:nth-of-type(6n + 2), .menu li:nth-of-type(6n + 2) { --photo: var(--p2); }
+.card:nth-of-type(6n + 3), .list > li:nth-of-type(6n + 3), .menu li:nth-of-type(6n + 3) { --photo: var(--p3); }
+.card:nth-of-type(6n + 4), .list > li:nth-of-type(6n + 4), .menu li:nth-of-type(6n + 4) { --photo: var(--p4); }
+.card:nth-of-type(6n + 5), .list > li:nth-of-type(6n + 5), .menu li:nth-of-type(6n + 5) { --photo: var(--p5); }
+.card:nth-of-type(6n), .list > li:nth-of-type(6n), .menu li:nth-of-type(6n) { --photo: var(--p6); }
+
+/* Bagian berisi daftar: kartunya adalah tiap baris, bukan pembungkusnya. */
+.card:has(.list > li) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.card:has(.list > li)::before {
+  display: none;
+}
+
+.page .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+  padding: 0;
+}
+
+.page .list > li {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.list > li::before {
+  margin: -8px -8px 8px;
+}
+
+.page .list .list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page .list .list > li::before {
+  display: none;
+}
+
+.page .dated > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dated > li::before {
+  grid-column: 1 / -1;
+  margin-bottom: -8px;
+}
+
+.menu a {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.menu a::before {
+  height: 104px;
+}
+
+.menu a::after {
+  content: none;
+}
+
+.tiles [data-gallery]:empty {
+  height: 176px;
+  display: flex;
+  background: var(--line) var(--p1) center / cover;
+}
+
+.tiles > li:nth-of-type(3n + 2) [data-gallery]:empty { background-image: var(--p2); }
+.tiles > li:nth-of-type(3n) [data-gallery]:empty { background-image: var(--p3); }
+
+.tiles [data-gallery]:empty::before {
+  content: "Foto contoh";
+  margin: auto auto 8px 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  color: var(--on-ink);
+  background: var(--ink);
+  font-size: 12px;
+}
+
+/* Layar lebar: kartu pendek berdua sebaris, yang berisi daftar atau formulir selebar halaman. */
+@media (min-width: 900px) {
+  .page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+  }
+
+  .page > * {
+    grid-column: 1 / -1;
+  }
+
+  .page > .card:not(:has(form, .list, .tiles)) {
+    grid-column: span 1;
+  }
+
+  .page > .card::before {
+    height: 200px;
+  }
+
+  .page > .card:has(form)::before {
+    height: 128px;
   }
 }

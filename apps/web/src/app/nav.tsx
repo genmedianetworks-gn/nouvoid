@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { useToken } from "./bukti/session";
 
 // Alamat pertama adalah tujuan menu; sisanya halaman lain di bagian yang sama.
@@ -14,11 +15,24 @@ const ITEMS = [
 
 const HOME = ["Beranda", ["/"], "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"] as const;
 
+// Kelompok foto contoh per bagian (photos.css).
+const TOPICS = {
+  pasar: ["/listing", "/merchandise", "/mitra", "/toko", "/paket", "/penjual", "/pesanan", "/sponsor-saya"],
+  komunitas: ["/forum", "/komunitas", "/kepengurusan", "/pemilihan", "/keputusan"],
+  berkas: ["/dokumen", "/kas", "/buku-kas", "/pengeluaran", "/iuran", "/pembayaran", "/laporan", "/persetujuan"],
+  akun: ["/akun", "/daftar", "/lupa-password", "/registrasi", "/anggota", "/antrean", "/screening", "/moderasi"],
+};
+
 export function Nav() {
   const path = usePathname();
   const token = useToken();
   const current = (paths: readonly string[]) =>
     paths.some((p) => (p === "/" ? path === "/" : path.startsWith(p))) ? "page" : undefined;
+
+  useEffect(() => {
+    const found = Object.entries(TOPICS).find(([, paths]) => paths.some((p) => path.startsWith(p)));
+    document.documentElement.dataset.topic = found?.[0] ?? "umum";
+  }, [path]);
 
   return (
     <>

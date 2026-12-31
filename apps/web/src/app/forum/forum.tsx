@@ -8,6 +8,8 @@ import { Card, LoginForm, Loaded } from "../bukti/proof";
 import { useToken } from "../bukti/session";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
+import screen from "../screens.module.css";
+import { Avatar } from "../avatar";
 import { Links, RulesCard, useSend } from "../komunitas/parts";
 
 export function Forum() {
@@ -45,18 +47,14 @@ function Member({ token }: { token: string }) {
       <Card title="Kategori">
         <Loaded {...categories}>
           {({ data }) => (
-            <ul className={styles.list}>
-              {data.map((c) => (
-                <li key={c.id}>
-                  <button type="button" className={selected?.id === c.id ? undefined : styles.secondary} onClick={() => setSelected(c)}>
-                    {c.name}
-                  </button>
-                  <span className={styles.muted}>
-                    {c.organization.name} · {c.visibility}
-                  </span>
-                </li>
+            <div className={screen.cats}>
+              {data.map((c, i) => (
+                <button key={c.id} type="button" title={`${c.organization.name}, ${c.visibility}`} className={styles.secondary} aria-pressed={selected?.id === c.id} onClick={() => setSelected(c)}>
+                  <i className={screen[`c${i % 4}`]} aria-hidden="true" />
+                  {c.name}
+                </button>
               ))}
-            </ul>
+            </div>
           )}
         </Loaded>
       </Card>
@@ -99,12 +97,25 @@ function Threads({ token, category, version, changed }: { token: string; categor
         {({ data, meta }) => (
           <>
             {data.length === 0 && <p>Belum ada thread.</p>}
-            <ul className={styles.list}>
+            <ul className={screen.rows}>
               {data.map((t) => (
-                <li key={t.id}>
-                  <a href={`/forum/${t.id}`}>{t.title}</a>
-                  <span className={styles.muted}>
-                    {t.author.name} · {t.replies_count} balasan{t.status === "dikunci" ? " · dikunci" : ""}
+                <li key={t.id} className={screen.row}>
+                  {t.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan dari API
+                    <img className={screen.thumb} src={t.cover} alt="" />
+                  ) : (
+                    <span className={screen.thumb} />
+                  )}
+                  <Avatar name={t.author.name} />
+                  <div>
+                    <a href={`/forum/${t.id}`}>{t.title}</a>
+                    <small>
+                      {t.author.name}
+                      {t.status === "dikunci" ? ", dikunci" : ""}
+                    </small>
+                  </div>
+                  <span className={screen.count}>
+                    <b>{t.replies_count}</b>balasan
                   </span>
                 </li>
               ))}
@@ -187,12 +198,16 @@ function PublicThreads({ category }: { category: number }) {
   return (
     <Loaded {...threads}>
       {({ data }) => (
-        <ul className={styles.list}>
+        <ul className={screen.rows}>
           {data.length === 0 && <li>Belum ada thread.</li>}
           {data.map((t) => (
-            <li key={t.id}>
-              <a href={`/forum/${t.id}`}>{t.title}</a>
-              <span className={styles.muted}>{t.author.name}</span>
+            <li key={t.id} className={screen.row}>
+              <span className={screen.thumb} />
+              <Avatar name={t.author.name} />
+              <div>
+                <a href={`/forum/${t.id}`}>{t.title}</a>
+                <small>{t.author.name}</small>
+              </div>
             </li>
           ))}
         </ul>

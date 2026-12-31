@@ -11,6 +11,7 @@ import { Card, Loaded } from "../../bukti/proof";
 import { useToken } from "../../bukti/session";
 import { useLoad } from "../../bukti/use-load";
 import styles from "../../bukti/proof.module.css";
+import screen from "../../screens.module.css";
 import { Frame, SignIn } from "../../toko/parts";
 
 export function Detail({ id }: { id: string }) {
@@ -24,13 +25,23 @@ export function Detail({ id }: { id: string }) {
       <Loaded {...product}>
         {({ data }) => (
           <>
-            <Card title={data.name}>
-              {data.photos.map((photo) => (
+            {data.photos[0] ? (
+              // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan dari API
+              <img className={screen.cover} src={data.photos[0].url} alt={data.name} />
+            ) : (
+              <div className={screen.cover} />
+            )}
+            <header className={screen.profile}>
+              <h2>{data.name}</h2>
+              {data.variants.length > 0 && <b className={styles.price}>Mulai {rupiah(Math.min(...data.variants.map((v) => v.price)))}</b>}
+              <span className={styles.muted}>Dijual {data.organization.name}</span>
+            </header>
+            <Card title="Rincian">
+              {data.photos.slice(1).map((photo) => (
                 // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan dari API
                 <img key={photo.id} src={photo.url} alt={data.name} width="100%" />
               ))}
               {data.description && <p>{data.description}</p>}
-              <span className={styles.muted}>Dijual {data.organization.name}</span>
               {data.mode === "preorder" && data.preorder_closes_at && (
                 <p>Pre-order {data.preorder_open ? "ditutup" : "sudah ditutup"} {wib(data.preorder_closes_at)}</p>
               )}

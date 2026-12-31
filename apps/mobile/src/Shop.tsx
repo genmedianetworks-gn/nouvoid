@@ -8,7 +8,7 @@ import { rupiah } from './finance';
 import { Failed, useSend } from './Forum';
 import { newKey } from './registration-types';
 import { variantName, type Order, type Product } from './shop-api';
-import { Button, Card, styles } from './ui';
+import { Button, Card, styles, Photo } from './ui';
 
 /** Katalog dan detail produk. Bisa dilihat tanpa login; memesan butuh akun. */
 export function Shop({ token }: { token: string | null }) {
@@ -29,10 +29,12 @@ export function Shop({ token }: { token: string | null }) {
         <Text style={styles.text}>Belum ada produk.</Text>
       ) : (
         list.data.data.map((product) => (
-          <Pressable key={product.id} accessibilityRole="button" onPress={() => setSelected(product.id)} style={{ minHeight: 48 }}>
+          <Pressable key={product.id} accessibilityRole="button" onPress={() => setSelected(product.id)} style={styles.tile}>
+            <Photo name={`product-${product.id}`} />
+            <Text style={styles.price}>{rupiah(product.base_price)}</Text>
             <Text style={styles.subheading}>{product.name}</Text>
             <Text style={styles.muted}>
-              mulai {rupiah(product.base_price)} · {product.organization.name}
+              {product.organization.name}
               {product.mode === 'preorder' ? ' · pre-order' : ''}
             </Text>
           </Pressable>
@@ -56,12 +58,16 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
         !product.error && <ActivityIndicator />
       ) : (
         <>
-          <Text style={styles.subheading}>{data.name}</Text>
+          {data.photos.length === 0 && <Photo name={`product-${data.id}`} />}
           {data.photos.map((photo) => (
-            <Image key={photo.id} source={{ uri: photo.url }} style={styles.preview} resizeMode="contain" />
+            <Image key={photo.id} source={{ uri: photo.url }} style={styles.preview} resizeMode="cover" />
           ))}
+          <View style={styles.profile}>
+            <Text style={styles.heading}>{data.name}</Text>
+            {data.variants.length > 0 && <Text style={styles.price}>Mulai {rupiah(Math.min(...data.variants.map((v) => v.price)))}</Text>}
+            <Text style={styles.muted}>Dijual {data.organization.name}</Text>
+          </View>
           {data.description && <Text style={styles.text}>{data.description}</Text>}
-          <Text style={styles.muted}>Dijual {data.organization.name}</Text>
           {data.preorder_closes_at && <Text style={styles.text}>Pre-order ditutup {wib(data.preorder_closes_at)}</Text>}
           {data.variants.map((v) => (
             <Text key={v.id} style={styles.text}>

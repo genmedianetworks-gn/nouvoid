@@ -17,7 +17,7 @@ import { Attendance } from './MyAttendance';
 import { newKey } from './registration-types';
 import { Doorprize } from './Doorprize';
 import { TicketShop } from './Tickets';
-import { Button, Card, DateBox, styles } from './ui';
+import { Button, Card, DateBox, Photo, styles } from './ui';
 
 /** Muat ulang dari server; data lama tetap tampil selagi memuat. */
 export function useFetch<T>(load: () => Promise<T>, key: string) {
@@ -44,6 +44,7 @@ export function NextEvent({ open }: { open: () => void }) {
 
   return (
     <Pressable accessibilityRole="button" onPress={open} style={styles.next}>
+      <Photo name={event ? `event-${event.id}` : 'beranda'} />
       {event ? (
         <>
           <Text style={styles.nextDay} maxFontSizeMultiplier={1.2}>
@@ -85,9 +86,11 @@ export function Events({ token }: { token: string | null }) {
         <Text style={styles.text}>Belum ada event.</Text>
       ) : (
         list.data.data.map((event) => (
-          <Pressable key={event.id} accessibilityRole="button" onPress={() => setSelected(event.id)} style={styles.row}>
-            <DateBox iso={event.starts_at} />
-            <View style={styles.grow}>
+          <Pressable key={event.id} accessibilityRole="button" onPress={() => setSelected(event.id)} style={styles.tile}>
+            <Photo name={`event-${event.id}`} />
+            <View style={styles.tileBody}>
+              <DateBox iso={event.starts_at} />
+              <View style={styles.grow}>
               <Text style={styles.subheading}>{event.title}</Text>
               <Text style={styles.muted}>
                 {event.organization.name} · {wib(event.starts_at)}
@@ -95,6 +98,7 @@ export function Events({ token }: { token: string | null }) {
               <Text style={styles.muted}>
                 {EVENT_STATUS[event.status]} · {event.mode === 'berbayar' ? 'berbayar' : 'gratis'}
               </Text>
+              </View>
             </View>
           </Pressable>
         ))

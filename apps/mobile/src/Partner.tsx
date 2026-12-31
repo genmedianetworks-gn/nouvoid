@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View, Pressable } from 'react-native';
 
 import { api, type Page } from './api';
 import { pickPhoto, uploadPhoto } from './community';
 import { Failed, useData, useSend } from './Forum';
 import { DOCUMENT_TYPES, type Partner, type Review, type Stats } from './partners';
-import { Button, Card, styles } from './ui';
+import { Button, Card, styles, Photo } from './ui';
 
 // Pembelian paket sengaja tidak ada di aplikasi (aturan toko); hanya lewat web.
 export function MyPartners({ token }: { token: string }) {
@@ -177,7 +177,13 @@ export function PartnerDirectory({ token }: { token: string }) {
       {list.data?.data.length === 0 && <Text style={styles.text}>Belum ada mitra.</Text>}
       {list.data?.data.map((partner) => (
         <View key={partner.id} style={styles.stack}>
-          <Button label={`${partner.business_name} (${partner.kind})`} onPress={() => setOpen(open === partner.id ? null : partner.id)} />
+          <Pressable accessibilityRole="button" onPress={() => setOpen(open === partner.id ? null : partner.id)}>
+            <Photo name={`partner-${partner.id}`} />
+            <View style={styles.profile}>
+              <Text style={styles.heading}>{partner.business_name}</Text>
+              <Text style={styles.muted}>{partner.kind}</Text>
+            </View>
+          </Pressable>
           {open === partner.id && <WriteReview token={token} id={partner.id} />}
         </View>
       ))}

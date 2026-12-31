@@ -1,0 +1,48 @@
+/* Pola per layar dari referensi: Discourse, Strava Clubs, Carousell, Open Collective, Loomio. */
+.rows { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.row > div { min-width: 0; }
+.row a { font-size: 17px; font-weight: 700; text-decoration: none; }
+.row small { display: block; color: var(--muted); font-size: 14px; }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--accent); background: var(--ink); font-weight: 700; font-style: normal; }
+.thumb { grid-column: 1 / -1; order: -1; width: 100%; height: 128px; border-radius: var(--radius); background: var(--line) var(--photo, var(--p1)) center / cover; object-fit: cover; }
+.row:nth-child(6n + 2) { --photo: var(--p2); }
+.row:nth-child(6n + 3) { --photo: var(--p3); }
+.row:nth-child(6n + 4) { --photo: var(--p4); }
+.row:nth-child(6n + 5) { --photo: var(--p5); }
+.row:nth-child(6n) { --photo: var(--p6); }
+.count { min-width: 56px; text-align: center; }
+.count b { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1; }
+
+.cats { display: flex; gap: 8px; overflow-x: auto; padding: 4px; }
+.cats button { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+.cats i { width: 12px; height: 12px; border-radius: 4px; }
+.c0 { background: var(--accent); }
+.c1 { background: var(--success); }
+.c2 { background: var(--danger); }
+.c3 { background: var(--warning); }
+
+.totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; border-radius: var(--radius-card); color: var(--on-ink); background: var(--ink); }
+.totals > div:first-child { grid-column: 1 / -1; }
+.totals span { display: block; color: var(--on-ink-muted); font-size: 14px; }
+.totals b { font-family: var(--font-display); font-size: 24px; font-variant-numeric: tabular-nums; }
+.totals > div:first-child b { color: var(--accent); font-size: 40px; }
+
+.chart { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.chart li { display: grid; grid-template-columns: 88px minmax(0, 1fr) max-content; gap: 8px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar { display: flex; height: 16px; overflow: hidden; border-radius: 4px; background: var(--bg); }
+.bar i { display: block; height: 100%; }
+.yes { background: var(--success); }
+.no { background: var(--danger); }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th, .table td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.table th:first-child, .table td:first-child { text-align: left; }
+
+.cover { display: block; width: 100%; height: 224px; border-radius: var(--radius-card); background: var(--line) var(--p1) center / cover; object-fit: cover; }
+.profile { position: relative; margin: -64px 16px 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.profile h2 { font-size: 28px; line-height: 1.15; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.stats b { display: block; font-family: var(--font-display); font-size: 24px; }
+.stats span { color: var(--muted); font-size: 14px; }
+.tabs, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); font-weight: 600; text-decoration: none; }

@@ -5,6 +5,7 @@ const LINKS = [
   ["/dokumen", "AD/ART dan dokumen"],
   ["/keputusan", "Keputusan"],
   ["/paket", "Jadi mitra"],
+  ["/kredit-foto", "Kredit foto"],
 ] as const;
 
 export function Foot() {

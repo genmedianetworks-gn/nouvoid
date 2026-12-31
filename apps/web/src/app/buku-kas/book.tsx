@@ -14,6 +14,7 @@ import { rupiah } from "@/lib/finance";
 import { Card, Loaded } from "../bukti/proof";
 import { useLoad } from "../bukti/use-load";
 import styles from "../bukti/proof.module.css";
+import screen from "../screens.module.css";
 import { Organizations, ReasonForm, Screen, useAction, Voting } from "../kas/shared";
 
 export function CashBook() {
@@ -48,7 +49,8 @@ function Book({ token, row }: { token: string; row: FinanceOrganization }) {
             <ul className={styles.list}>
               {data.map((account) => (
                 <li key={account.id}>
-                  <strong>{account.name}</strong> · {rupiah(account.balance ?? 0)}
+                  <strong>{account.name}</strong>
+                  <b className={styles.price}>{rupiah(account.balance ?? 0)}</b>
                   <span className={styles.muted}>
                     {account.type} · {account.status}
                   </span>
@@ -126,6 +128,7 @@ function Entries({
   changed: () => void;
 }) {
   const [page, setPage] = useState(1);
+  const [chart, setChart] = useState(false);
   const ledger = useLoad(`ledger-${id}-${page}-${version}`, () =>
     api<Ledger>(`/accounts/${id}/ledger?page=${page}`, { token }),
   );
@@ -134,18 +137,56 @@ function Entries({
     <Loaded {...ledger}>
       {({ data, summary, meta }) => (
         <>
-          <dl className={styles.facts}>
-            <dt>Saldo awal</dt>
-            <dd>{rupiah(summary.opening_balance)}</dd>
-            <dt>Pemasukan</dt>
-            <dd>{rupiah(summary.income)}</dd>
-            <dt>Pengeluaran</dt>
-            <dd>{rupiah(summary.expense)}</dd>
-            <dt>Saldo</dt>
-            <dd>{rupiah(summary.balance)}</dd>
-          </dl>
+          <div className={screen.totals}>
+            <div>
+              <span>Saldo</span>
+              <b>{rupiah(summary.balance)}</b>
+            </div>
+            <div>
+              <span>Masuk</span>
+              <b>{rupiah(summary.income)}</b>
+            </div>
+            <div>
+              <span>Keluar</span>
+              <b>{rupiah(summary.expense)}</b>
+            </div>
+            <div>
+              <span>Saldo awal</span>
+              <b>{rupiah(summary.opening_balance)}</b>
+            </div>
+          </div>
+          {data.length > 0 && (
+            <div className={screen.tabs} role="group" aria-label="Tampilan mutasi">
+              {[false, true].map((value) => (
+                <button key={String(value)} type="button" className={styles.secondary} aria-pressed={chart === value} onClick={() => setChart(value)}>
+                  {value ? "Grafik" : "Daftar"}
+                </button>
+              ))}
+            </div>
+          )}
+          {chart && (
+            <ul className={screen.chart}>
+              {data.map((entry) => (
+                <li key={entry.id}>
+                  <span>{entry.entry_date}</span>
+                  <span className={screen.bar} aria-hidden="true">
+                    <i
+                      className={entry.direction === "masuk" ? screen.yes : screen.no}
+                      style={{ width: `${(entry.amount / Math.max(...data.map((e) => e.amount))) * 100}%` }}
+                    />
+                  </span>
+                  <span>
+                    {entry.direction === "masuk" ? "+" : "−"}
+                    {rupiah(entry.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Hanya bila semua mutasi ada di satu halaman, supaya jumlahnya tidak setengah. */}
+          {meta.last_page === 1 && data.length > 0 && <Categories entries={data} />}
           {data.length === 0 && <p>Belum ada mutasi.</p>}
-          <ul className={styles.list}>
+          <ul className={styles.list} hidden={chart}>
             {data.map((entry) => (
               <li key={entry.id}>
                 <strong>
@@ -176,6 +217,36 @@ function Entries({
         </>
       )}
     </Loaded>
+  );
+}
+
+function Categories({ entries }: { entries: LedgerEntry[] }) {
+  const totals = new Map<string, { masuk: number; keluar: number }>();
+  for (const entry of entries) {
+    const row = totals.get(entry.category) ?? { masuk: 0, keluar: 0 };
+    row[entry.direction] += entry.amount;
+    totals.set(entry.category, row);
+  }
+
+  return (
+    <table className={screen.table}>
+      <thead>
+        <tr>
+          <th>Kategori</th>
+          <th>Masuk</th>
+          <th>Keluar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...totals].map(([name, row]) => (
+          <tr key={name}>
+            <td>{name}</td>
+            <td>{rupiah(row.masuk)}</td>
+            <td>{rupiah(row.keluar)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

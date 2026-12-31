@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Foot } from "./foot";
 import { Nav } from "./nav";
 import "./globals.css";
+import "./photos.css";
 
 const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 const display = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display", display: "swap" });
