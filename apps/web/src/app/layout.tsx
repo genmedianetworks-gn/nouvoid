@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+import { Albert_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { Foot } from "./foot";
 import { Nav } from "./nav";
 import "./globals.css";
 import "./photos.css";
 
-const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
-const display = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display", display: "swap" });
+const body = Albert_Sans({ subsets: ["latin"], display: "swap" });
+const display = Albert_Sans({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Nouvo Indonesia",
   description: "Portal Nouvo Indonesia",
 };
 
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#17191c" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#4f1b39" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

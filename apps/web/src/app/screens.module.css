@@ -25,8 +25,8 @@
 .totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; border-radius: var(--radius-card); color: var(--on-ink); background: var(--ink); }
 .totals > div:first-child { grid-column: 1 / -1; }
 .totals span { display: block; color: var(--on-ink-muted); font-size: 14px; }
-.totals b { font-family: var(--font-display); font-size: 24px; font-variant-numeric: tabular-nums; }
-.totals > div:first-child b { color: var(--accent); font-size: 40px; }
+.totals b { font-family: var(--font-display); font-size: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.totals > div:first-child b { color: var(--accent); font-size: clamp(24px, 8vw, 40px); }
 
 .chart { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .chart li { display: grid; grid-template-columns: 88px minmax(0, 1fr) max-content; gap: 8px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }

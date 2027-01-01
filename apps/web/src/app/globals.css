@@ -1,24 +1,26 @@
-/* Marka Jalan: aspal, kuning marka, beton. Grid 4px. */
+/* Ruang pamer (acuan: Halven di motionsites.ai). Grid 4px. */
 :root {
-  --ink: #17191c;
-  --accent: #ffc400;
-  --accent-soft: #fff1bf;
-  --bg: #f2f3f0;
+  --ink: #1d222b;
+  --accent: #ffe100;
+  --accent-soft: #fff6b0;
+  --bg: #eee7ec;
   --surface: #ffffff;
   --on-ink: #fdfdfb;
-  --on-ink-muted: #c3c7cc;
-  --accent-hover: #f0b800;
+  --on-ink-muted: #e4d9e0;
+  --accent-hover: #efd200;
   --success-bg: #e8f3ec;
   --danger-bg: #fbeeed;
-  --disabled-bg: #e4e6e2;
-  --muted: #575e66;
-  --line: #dcdfda;
-  --line-strong: #80867c;
+  --disabled-bg: #e4e0e3;
+  --muted: #4b4f57;
+  --line: #e0d8de;
+  --line-strong: #857a82;
   --success: #17663f;
   --warning: #8a4b00;
   --danger: #b3261e;
-  --radius: 10px;
-  --radius-card: 16px;
+  --room: #782956;
+  --radius: 12px;
+  --radius-card: 17px;
+  --pill: 999px;
   --tabbar: 0px;
 }
 
@@ -59,7 +61,8 @@ a {
   top: 0;
   z-index: 2;
   color: var(--on-ink);
-  background: var(--ink);
+  background: color-mix(in srgb, var(--room) 66%, black);
+  transition: background-color 0.9s;
   padding-top: env(safe-area-inset-top);
 }
 
@@ -94,15 +97,8 @@ a {
   margin-right: auto;
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 700;
-}
-
-.nav-brand::before {
-  content: "";
-  width: 8px;
-  height: 24px;
-  border-radius: 2px;
-  background: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .nav-menu {
@@ -121,14 +117,13 @@ a {
 .nav a.nav-account {
   align-self: center;
   min-height: 44px;
-  padding: 0 16px;
-  border: 1.5px solid var(--on-ink);
-  border-radius: var(--radius);
+  padding: 0 20px;
+  border-radius: var(--pill);
+  color: var(--ink);
+  background: var(--surface);
 }
 
 .nav a.nav-account[aria-current="page"] {
-  color: var(--ink);
-  border-color: var(--accent);
   background: var(--accent);
 }
 
@@ -148,7 +143,7 @@ a {
   margin-top: auto;
   padding: 40px 24px;
   color: var(--on-ink);
-  background: var(--ink);
+  background: color-mix(in srgb, var(--room) 66%, black);
 }
 
 .foot > div {

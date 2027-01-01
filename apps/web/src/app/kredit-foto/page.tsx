@@ -5,6 +5,24 @@ export const metadata: Metadata = { title: "Kredit foto | Nouvo Indonesia" };
 
 const CREDITS = [
   {
+    "subject": "a red and black Yamaha Nouvo 135 parked by a folding gate",
+    "author": "Kevmille",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nouvo_135_2008.jpg"
+  },
+  {
+    "subject": "a blue Yamaha Nouvo 115 on its centre stand",
+    "author": "Zulfaizy",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nouvo_115_2007.jpg"
+  },
+  {
+    "subject": "a silver Yamaha Nouvo 115 with a rear box, seen from the side",
+    "author": "Khaosaming",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Yamaha_Nouvo_115cc_Thailand_Right.jpg"
+  },
+  {
     "subject": "hands opening the fuel cap of a red moped below its handlebars",
     "author": "Shixart1985",
     "license": "CC BY 2.0",

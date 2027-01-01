@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type Page } from './api';
+import { BIKES } from './bikes';
 import { CheckIn } from './CheckIn';
 import {
   EVENT_STATUS,
@@ -17,7 +18,7 @@ import { Attendance } from './MyAttendance';
 import { newKey } from './registration-types';
 import { Doorprize } from './Doorprize';
 import { TicketShop } from './Tickets';
-import { Button, Card, DateBox, Photo, styles } from './ui';
+import { Button, Card, colors, DateBox, Icon, Photo, styles } from './ui';
 
 /** Muat ulang dari server; data lama tetap tampil selagi memuat. */
 export function useFetch<T>(load: () => Promise<T>, key: string) {
@@ -35,32 +36,57 @@ export function useFetch<T>(load: () => Promise<T>, key: string) {
   return { data, error, reload };
 }
 
-/** Kopdar paling dekat, untuk Beranda. */
+/** Kopdar paling dekat, untuk Beranda: motor di panggung, rinciannya di panel bawah. */
 export function NextEvent({ open }: { open: () => void }) {
   const list = useFetch(() => api<Page<EventSummary>>('/events?when=akan_datang'), 'beranda');
-  if (list.error) return <Failed message={list.error} retry={list.reload} />;
-  if (!list.data) return <ActivityIndicator />;
-  const event = list.data.data[0];
+  const [index, setIndex] = useState(0);
+  const bike = BIKES[index];
+  const step = (by: number) => setIndex((index + by + BIKES.length) % BIKES.length);
+  const event = list.data?.data[0];
 
   return (
-    <Pressable accessibilityRole="button" onPress={open} style={styles.next}>
-      <Photo name={event ? `event-${event.id}` : 'beranda'} />
-      {event ? (
-        <>
-          <Text style={styles.nextDay} maxFontSizeMultiplier={1.2}>
-            {Number(event.starts_at.slice(8, 10))}
-          </Text>
-          <Text style={styles.nextText}>{wib(event.starts_at)}</Text>
-          <Text style={styles.nextTitle}>{event.title}</Text>
-          <Text style={styles.nextText}>{event.location}</Text>
-        </>
-      ) : (
-        <Text style={styles.nextTitle}>Belum ada jadwal kopdar</Text>
-      )}
-      <View style={styles.nextAction}>
-        <Text style={styles.nextActionText}>Buka Agenda</Text>
+    <View style={[styles.stage, { backgroundColor: bike.paint }]}>
+      <Text style={styles.word} maxFontSizeMultiplier={1} accessibilityElementsHidden importantForAccessibility="no">
+        NOUVO
+      </Text>
+      <Image source={{ uri: bike.uri, headers: bike.headers }} style={styles.bike} accessibilityLabel={bike.name} />
+      <View style={styles.arrows}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Motor sebelumnya" onPress={() => step(-1)} style={styles.arrow}>
+          <Icon d="M19 12H5M11 5l-7 7 7 7" color={colors.ink} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Motor berikutnya" onPress={() => step(1)} style={styles.arrow}>
+          <Icon d="M5 12h14M13 5l7 7-7 7" color={colors.ink} />
+        </Pressable>
       </View>
-    </Pressable>
+      <View style={styles.panel}>
+        <Text style={styles.muted}>Kopdar terdekat</Text>
+        {list.error ? (
+          <Failed message={list.error} retry={list.reload} />
+        ) : !list.data ? (
+          <ActivityIndicator />
+        ) : event ? (
+          <>
+            <Text style={styles.heading}>{event.title}</Text>
+            <View style={styles.specs}>
+              {[
+                ['Waktu', wib(event.starts_at)],
+                ['Tempat', event.location],
+                ['Penyelenggara', event.organization.name],
+                ['Biaya', event.mode === 'berbayar' ? 'Berbayar' : 'Gratis'],
+              ].map(([label, value]) => (
+                <View key={label} style={styles.spec}>
+                  <Text style={styles.muted}>{label}</Text>
+                  <Text style={styles.subheading}>{value}</Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : (
+          <Text style={styles.text}>Belum ada jadwal kopdar.</Text>
+        )}
+        <Button label="Buka Agenda" onPress={open} />
+      </View>
+    </View>
   );
 }
 

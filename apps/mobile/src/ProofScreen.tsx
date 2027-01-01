@@ -194,7 +194,6 @@ function Tabs({
         >
           <View style={styles.header}>
             <View style={styles.brand}>
-              <View style={styles.marker} />
               <Text style={styles.title} accessibilityRole="header">
                 {name === 'Beranda' ? 'Nouvo Indonesia' : name}
               </Text>

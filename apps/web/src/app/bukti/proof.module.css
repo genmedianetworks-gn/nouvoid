@@ -17,10 +17,23 @@
   text-wrap: balance;
 }
 
+/* Judul halaman berdiri di pita warna ruangan yang melebar sampai tepi layar. */
 .title {
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: 56px;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.page > .title {
+  padding: 40px 0 32px;
+  color: var(--on-ink);
+  background: var(--room);
+  box-shadow: 0 0 0 100vmax var(--room);
+  clip-path: inset(0 -100vmax);
+}
+
+.page > .title:first-child {
+  margin-top: -32px;
 }
 
 /* Tautan kembali atau tautan sebagian di atas judul. */
@@ -37,7 +50,7 @@
 }
 
 .page > p:first-child:has(+ .title) {
-  margin-bottom: -20px;
+  margin-bottom: -12px;
 }
 
 /* Tautan sebagian: deret kotak yang bisa digeser di layar sempit. */
@@ -54,7 +67,7 @@
   margin: 0;
   padding: 0 16px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   text-decoration: none;
 }
@@ -170,7 +183,7 @@
   min-height: 48px;
   padding: 0 20px;
   border: 1.5px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   color: var(--ink);
   background: var(--accent);
   font: inherit;
@@ -541,5 +554,11 @@
 
   .page > .card:has(form)::before {
     height: 128px;
+  }
+}
+
+@media (max-width: 760px) {
+  .title {
+    font-size: 40px;
   }
 }

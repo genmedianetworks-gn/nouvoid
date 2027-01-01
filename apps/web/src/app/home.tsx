@@ -9,6 +9,7 @@ import { useLoad } from "./bukti/use-load";
 import { Events } from "./event/list";
 import styles from "./bukti/proof.module.css";
 import home from "./home.module.css";
+import { Stage } from "./stage";
 
 type Menu = readonly (readonly [string, string])[];
 
@@ -63,69 +64,96 @@ export function Home() {
   const token = useToken();
 
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Kopdar terdekat</h1>
-      <div className={home.board}>
-        <div>
-          <Upcoming />
-        </div>
-        <div>
-          {token ? (
-            <>
-              <Links title="Saya" items={MINE} />
-              <Officer key={token} token={token} />
-            </>
-          ) : (
-            <Card title="Gabung">
-              <p>Masuk atau buat akun untuk mendaftar anggota, membayar iuran, dan ikut ngobrol di Threads.</p>
-              <p className={styles.subnav}>
-                <Link href="/akun">Masuk</Link>  <Link href="/daftar">Buat akun</Link>
-              </p>
-            </Card>
-          )}
-          <Links title="Jelajahi" items={PUBLIC} />
+    <main>
+      <Stage>
+        <Upcoming />
+      </Stage>
+      <div className={styles.page}>
+        <div className={home.board}>
+          <div>
+            <Later />
+          </div>
+          <div>
+            {token ? (
+              <>
+                <Links title="Saya" items={MINE} />
+                <Officer key={token} token={token} />
+              </>
+            ) : (
+              <Card title="Gabung">
+                <p>Masuk atau buat akun untuk mendaftar anggota, membayar iuran, dan ikut ngobrol di Threads.</p>
+                <p className={styles.subnav}>
+                  <Link href="/akun">Masuk</Link>  <Link href="/daftar">Buat akun</Link>
+                </p>
+              </Card>
+            )}
+            <Links title="Jelajahi" items={PUBLIC} />
+          </div>
         </div>
       </div>
     </main>
   );
 }
 
-/** Tiga event terdekat. Kalau gagal dimuat, sisa beranda tetap bisa dipakai. */
+const upcoming = () => api<Page<EventSummary>>("/events?when=akan_datang");
+
+/** Rincian kopdar terdekat. Kalau gagal dimuat, sisa beranda tetap bisa dipakai. */
 function Upcoming() {
-  const events = useLoad("home-events", () => api<Page<EventSummary>>("/events?when=akan_datang"));
+  const events = useLoad("home-events", upcoming);
 
   return (
     <Loaded {...events}>
       {({ data }) => {
-        const [first, ...rest] = data.slice(0, 3);
-        if (!first) {
-          return (
-            <p className={home.empty}>
-              Belum ada jadwal kopdar. <Link href="/event">Buka Agenda</Link>
-            </p>
-          );
-        }
-        const at = wibParts(first.starts_at);
+        const first = data[0];
+        const at = first && wibParts(first.starts_at);
 
         return (
           <>
-            <Link href={`/event/${first.id}`} className={home.next}>
-              <b>{at.day}</b>
-              <span>
-                {at.weekday}, {at.month} · {at.time}
-              </span>
-              <strong>{first.title}</strong>
-              <span>{first.location}</span>
-              <em>Lihat detail kopdar</em>
-            </Link>
-            {rest.length > 0 && (
-              <Card title="Sesudahnya">
-                <Events rows={rest} />
-              </Card>
+            <div className={home.head}>
+              <h2>Kopdar terdekat</h2>
+              <Link href={first ? `/event/${first.id}` : "/event"}>{first ? "Lihat detail" : "Buka Agenda"}</Link>
+            </div>
+            {first && at ? (
+              <>
+                <strong className={home.title}>{first.title}</strong>
+                <dl className={home.specs}>
+                  {[
+                    ["Tanggal", `${at.weekday}, ${at.day} ${at.month}`],
+                    ["Jam", at.time],
+                    ["Tempat", first.location],
+                    ["Penyelenggara", first.organization.name],
+                    ["Biaya", first.mode === "berbayar" ? "Berbayar" : "Gratis"],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            ) : (
+              <p>Belum ada jadwal kopdar.</p>
             )}
           </>
         );
       }}
+    </Loaded>
+  );
+}
+
+/** Dua event sesudah yang terdekat. */
+function Later() {
+  const events = useLoad("home-events-later", upcoming);
+
+  return (
+    <Loaded {...events}>
+      {({ data }) =>
+        data.length > 1 ? (
+          <Card title="Sesudahnya">
+            <Events rows={data.slice(1, 3)} />
+          </Card>
+        ) : null
+      }
     </Loaded>
   );
 }

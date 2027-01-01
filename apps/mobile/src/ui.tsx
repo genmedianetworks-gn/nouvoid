@@ -3,24 +3,26 @@ import { Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'r
 import Svg, { Path } from 'react-native-svg';
 import { photoFor } from './photos';
 
-// Marka Jalan: aspal, kuning marka, beton. Sama dengan token web.
+// Ruang pamer (acuan: Halven di motionsites.ai). Sama dengan token web.
 export const colors = {
-  ink: '#17191C',
-  accent: '#FFC400',
-  accentSoft: '#FFF1BF',
-  bg: '#F2F3F0',
+  ink: '#1D222B',
+  accent: '#FFE100',
+  accentSoft: '#FFF6B0',
+  bg: '#EEE7EC',
   surface: '#FFFFFF',
-  muted: '#575E66',
-  line: '#DCDFDA',
-  lineStrong: '#80867C',
+  muted: '#4B4F57',
+  line: '#E0D8DE',
+  lineStrong: '#857A82',
+  room: '#782956',
+  roomDeep: '#4F1B39',
 };
 
 // Nama keluarga per tebal; dimuat di App.tsx. Jangan pakai fontWeight bersamanya.
 export const fonts = {
-  body: 'Barlow_400Regular',
-  medium: 'Barlow_600SemiBold',
-  bold: 'Barlow_700Bold',
-  display: 'BarlowSemiCondensed_700Bold',
+  body: 'AlbertSans_400Regular',
+  medium: 'AlbertSans_500Medium',
+  bold: 'AlbertSans_600SemiBold',
+  display: 'AlbertSans_500Medium',
 };
 
 // Bagian tampilan yang dipakai bersama semua layar.
@@ -125,12 +127,11 @@ export const styles = StyleSheet.create({
     paddingTop: top + 8,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.roomDeep,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  marker: { width: 8, height: 24, borderRadius: 2, backgroundColor: colors.accent },
-  account: { minHeight: 44, justifyContent: 'center', borderRadius: 10, borderWidth: 1.5, borderColor: colors.surface, paddingHorizontal: 16 },
-  accountText: { color: colors.surface, fontSize: 14, fontFamily: fonts.medium },
+  account: { minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.surface, paddingHorizontal: 16 },
+  accountText: { color: colors.ink, fontSize: 14, fontFamily: fonts.medium },
   title: { flexShrink: 1, fontSize: 24, fontFamily: fonts.display, color: colors.surface },
   card: {
     backgroundColor: colors.surface,
@@ -158,7 +159,7 @@ export const styles = StyleSheet.create({
   },
   button: {
     minHeight: 48,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1.5,
     borderColor: colors.accent,
     backgroundColor: colors.accent,
@@ -190,12 +191,14 @@ export const styles = StyleSheet.create({
   date: { width: 56, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: colors.ink },
   dateDay: { fontSize: 24, lineHeight: 28, fontFamily: fonts.display, color: colors.surface },
   dateMonth: { fontSize: 12, fontFamily: fonts.bold, color: colors.accent },
-  next: { padding: 16, gap: 4, borderRadius: 16, backgroundColor: colors.accent },
-  nextDay: { fontSize: 56, lineHeight: 60, fontFamily: fonts.display, color: colors.ink },
-  nextTitle: { fontSize: 24, fontFamily: fonts.display, color: colors.ink },
-  nextText: { fontSize: 15, fontFamily: fonts.medium, color: colors.ink },
-  nextAction: { marginTop: 12, minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
-  nextActionText: { fontSize: 16, fontFamily: fonts.bold, color: colors.surface },
+  stage: { borderRadius: 17, overflow: 'hidden', paddingTop: 16, paddingHorizontal: 10, paddingBottom: 10, gap: 12, backgroundColor: colors.room },
+  word: { fontSize: 76, lineHeight: 80, fontFamily: fonts.display, color: colors.surface, textAlign: 'center' },
+  bike: { width: '100%', aspectRatio: 4 / 3, marginTop: -36, borderRadius: 24 },
+  arrows: { flexDirection: 'row', justifyContent: 'center', gap: 32 },
+  arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  panel: { padding: 16, gap: 12, borderRadius: 17, backgroundColor: colors.surface },
+  specs: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+  spec: { width: '50%', paddingRight: 8 },
   tabBar: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
