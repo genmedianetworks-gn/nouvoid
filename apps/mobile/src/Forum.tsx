@@ -148,7 +148,7 @@ function Threads({ token, category, open }: { token: string; category: Category;
       {list.data.data.length === 0 && <Text style={styles.text}>Belum ada thread.</Text>}
       {list.data.data.map((t) => (
         <Pressable key={t.id} accessibilityRole="button" onPress={() => open(t.id)} style={styles.tile}>
-          {t.cover ? <Image source={{ uri: t.cover }} style={styles.photo} /> : <Photo name={`thread-${t.id}`} />}
+          {t.cover ? <Image source={{ uri: t.cover }} style={styles.media} resizeMode="contain" /> : <Photo name={`thread-${t.id}`} />}
           <View style={styles.tileBody}>
             <Avatar name={t.author.name} />
             <View style={styles.grow}>
@@ -221,7 +221,7 @@ function ThreadDetail({ token, id, back }: { token: string; id: number; back: ()
       </Text>
       <Text style={styles.text}>{data.body}</Text>
       {data.media.map((m) => (
-        <Image key={m.id} accessibilityLabel={m.alt_text ?? 'Foto'} source={{ uri: m.variants.thumb.url }} style={styles.preview} resizeMode="contain" />
+        <Image key={m.id} accessibilityLabel={m.alt_text ?? 'Foto'} source={{ uri: m.variants.thumb.url }} style={styles.media} resizeMode="contain" />
       ))}
       {data.can.report && <Safety token={token} type="thread" id={data.id} author={data.author} changed={thread.reload} />}
       {data.posts.map((post) => (

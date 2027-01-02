@@ -1,23 +1,23 @@
-/* Ruang pamer (acuan: Halven di motionsites.ai). Grid 4px. */
+/* Kerangka netral: warna hanya datang dari foto, supaya unggahan apa pun tidak bertabrakan. Grid 4px. */
 :root {
-  --ink: #1d222b;
-  --accent: #ffe100;
-  --accent-soft: #fff6b0;
-  --bg: #eee7ec;
+  --ink: #18181b;
+  --accent: #18181b;
+  --accent-soft: #ececee;
+  --bg: #f4f4f5;
   --surface: #ffffff;
   --on-ink: #fdfdfb;
-  --on-ink-muted: #e4d9e0;
-  --accent-hover: #efd200;
+  --on-ink-muted: #d4d4d8;
+  --accent-hover: #3f3f46;
+  --mat: #ececee;
   --success-bg: #e8f3ec;
   --danger-bg: #fbeeed;
-  --disabled-bg: #e4e0e3;
-  --muted: #4b4f57;
-  --line: #e0d8de;
-  --line-strong: #857a82;
+  --disabled-bg: #e4e4e7;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --line-strong: #7c7c85;
   --success: #17663f;
   --warning: #8a4b00;
   --danger: #b3261e;
-  --room: #782956;
   --radius: 12px;
   --radius-card: 17px;
   --pill: 999px;
@@ -55,14 +55,26 @@ a {
   box-shadow: 0 0 0 6px var(--accent);
 }
 
+/* Foto unggahan: bingkai 4:3 yang sama, foto utuh (tidak dipotong) di atas alas abu. */
+img.media {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  background: var(--mat);
+  object-fit: contain;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
 /* Kepala halaman */
 .nav {
   position: sticky;
   top: 0;
   z-index: 2;
-  color: var(--on-ink);
-  background: color-mix(in srgb, var(--room) 66%, black);
-  transition: background-color 0.9s;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
   padding-top: env(safe-area-inset-top);
 }
 
@@ -80,16 +92,10 @@ a {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: var(--on-ink);
+  color: var(--ink);
   text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.nav :focus-visible,
-.foot :focus-visible {
-  outline-color: var(--accent);
-  box-shadow: none;
 }
 
 .nav a.nav-brand {
@@ -119,12 +125,12 @@ a {
   min-height: 44px;
   padding: 0 20px;
   border-radius: var(--pill);
-  color: var(--ink);
-  background: var(--surface);
+  color: var(--on-ink);
+  background: var(--ink);
 }
 
 .nav a.nav-account[aria-current="page"] {
-  background: var(--accent);
+  background: var(--accent-hover);
 }
 
 .nav a:active,
@@ -142,8 +148,8 @@ a {
 .foot {
   margin-top: auto;
   padding: 40px 24px;
-  color: var(--on-ink);
-  background: color-mix(in srgb, var(--room) 66%, black);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .foot > div {
@@ -158,7 +164,7 @@ a {
 .foot p {
   max-width: 320px;
   font-size: 14px;
-  color: var(--on-ink-muted);
+  color: var(--muted);
 }
 
 .foot strong {
@@ -166,7 +172,7 @@ a {
   margin-bottom: 4px;
   font-family: var(--font-display);
   font-size: 22px;
-  color: var(--on-ink);
+  color: var(--ink);
 }
 
 .foot nav {
@@ -181,7 +187,7 @@ a {
   align-items: center;
   min-height: 44px;
   font-size: 14px;
-  color: var(--on-ink);
+  color: var(--ink);
 }
 
 @media (max-width: 860px) {

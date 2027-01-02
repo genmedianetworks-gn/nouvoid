@@ -45,11 +45,8 @@ export function NextEvent({ open }: { open: () => void }) {
   const event = list.data?.data[0];
 
   return (
-    <View style={[styles.stage, { backgroundColor: bike.paint }]}>
-      <Text style={styles.word} maxFontSizeMultiplier={1} accessibilityElementsHidden importantForAccessibility="no">
-        NOUVO
-      </Text>
-      <Image source={{ uri: bike.uri, headers: bike.headers }} style={styles.bike} accessibilityLabel={bike.name} />
+    <View style={styles.stage}>
+      <Image source={{ uri: bike.uri, headers: bike.headers }} style={styles.bike} resizeMode="contain" accessibilityLabel={bike.name} />
       <View style={styles.arrows}>
         <Pressable accessibilityRole="button" accessibilityLabel="Motor sebelumnya" onPress={() => step(-1)} style={styles.arrow}>
           <Icon d="M19 12H5M11 5l-7 7 7 7" color={colors.ink} />

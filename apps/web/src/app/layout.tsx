@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Portal Nouvo Indonesia",
 };
 
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#4f1b39" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

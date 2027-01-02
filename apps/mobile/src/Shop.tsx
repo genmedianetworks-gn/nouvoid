@@ -60,7 +60,7 @@ function Detail({ id, token, back }: { id: number; token: string | null; back: (
         <>
           {data.photos.length === 0 && <Photo name={`product-${data.id}`} />}
           {data.photos.map((photo) => (
-            <Image key={photo.id} source={{ uri: photo.url }} style={styles.preview} resizeMode="cover" />
+            <Image key={photo.id} source={{ uri: photo.url }} style={styles.media} resizeMode="contain" />
           ))}
           <View style={styles.profile}>
             <Text style={styles.heading}>{data.name}</Text>

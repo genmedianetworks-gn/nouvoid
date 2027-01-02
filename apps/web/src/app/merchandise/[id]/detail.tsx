@@ -39,7 +39,7 @@ export function Detail({ id }: { id: string }) {
             <Card title="Rincian">
               {data.photos.slice(1).map((photo) => (
                 // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan dari API
-                <img key={photo.id} src={photo.url} alt={data.name} width="100%" />
+                <img key={photo.id} src={photo.url} alt={data.name} className="media" />
               ))}
               {data.description && <p>{data.description}</p>}
               {data.mode === "preorder" && data.preorder_closes_at && (

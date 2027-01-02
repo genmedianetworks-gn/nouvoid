@@ -73,12 +73,12 @@ export function RulesCard({ token, version, changed }: { token: string; version:
 
 export function Gallery({ photos }: { photos: Photo[] }) {
   return (
-    <div data-gallery="" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div data-gallery="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(200px, 100%), 1fr))", gap: 8 }}>
       {photos.map((photo) => (
         <a key={photo.id} href={photo.variants.full.url} target="_blank" rel="noreferrer">
           {/* URL sementara dari API, tidak lewat pengoptimal gambar Next. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.variants.thumb.url} alt={photo.alt_text ?? "Foto"} loading="lazy" width={96} height={96} style={{ objectFit: "cover" }} />
+          <img src={photo.variants.thumb.url} alt={photo.alt_text ?? "Foto"} loading="lazy" width={400} height={300} className="media" />
         </a>
       ))}
     </div>

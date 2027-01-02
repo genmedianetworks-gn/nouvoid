@@ -1,28 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BIKES } from "./bikes";
 import styles from "./stage.module.css";
 
-/** Panggung beranda: kata besar di belakang motor, panah kuning mengganti motor dan warna ruangan. */
+/** Panggung beranda: satu foto utuh dalam bingkai netral, panah mengganti motor. */
 export function Stage({ children }: { children: ReactNode }) {
   const [index, setIndex] = useState(0);
   const start = useRef<number | null>(null);
   const count = BIKES.length;
   const step = (by: number) => setIndex((i) => (i + by + count) % count);
 
-  // Kepala dan kaki halaman ikut warna motor; dikembalikan saat beranda ditinggalkan.
-  useEffect(() => {
-    document.documentElement.style.setProperty("--room", BIKES[index].paint);
-    return () => void document.documentElement.style.removeProperty("--room");
-  }, [index]);
-
   return (
     <div className={styles.stage}>
-      <h1 className={styles.word}>
-        <span className={styles.hidden}>Nouvo Indonesia</span>
-        <span aria-hidden="true">NOUVO</span>
-      </h1>
+      <h1 className={styles.hidden}>Nouvo Indonesia</h1>
       <section
         className={styles.bikes}
         aria-roledescription="carousel"

@@ -1,26 +1,14 @@
 .stage {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 40px 24px 0;
-  background-color: var(--room);
-  transition: background-color 0.9s cubic-bezier(0.51, 0, 0, 0.98);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 0;
 }
 
-/* Gelap di atas, terang di lantai, seperti ruang pamer. */
-.stage::before,
-.stage::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(rgb(0 0 0 / 0.34), transparent 34%, rgb(255 255 255 / 0.5) 68%, var(--bg));
-}
-
-.stage::after {
-  bottom: 60%;
-  background: radial-gradient(circle, rgb(255 255 255 / 0.3) 1.2px, transparent 1.8px) center top / 45px 41px;
-  mask-image: linear-gradient(#000 40%, transparent);
+@media (max-width: 760px) {
+  .stage {
+    padding: 16px 16px 0;
+  }
 }
 
 .hidden {
@@ -32,117 +20,60 @@
   white-space: nowrap;
 }
 
-.word {
-  color: var(--on-ink);
-  font-family: var(--font-display);
-  font-size: clamp(72px, 24vw, 340px);
-  font-weight: 500;
-  line-height: 0.8;
-  text-align: center;
-  white-space: nowrap;
-  user-select: none;
-}
-
+/* Satu bingkai 4:3; foto bentuk apa pun tampil utuh di atas alas abu. */
 .bikes {
-  --size: min(600px, 78vw);
   position: relative;
-  height: calc(var(--size) * 0.7);
-  margin-top: calc(-1 * clamp(20px, 6vw, 84px));
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--mat);
   touch-action: pan-y;
 }
 
 .bikes img {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: var(--size);
+  inset: 0;
+  width: 100%;
   height: 100%;
-  border-radius: 24px;
-  object-fit: cover;
-  box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.5);
-  transition:
-    transform 1.1s cubic-bezier(0.51, 0, 0, 0.98),
-    filter 1.1s cubic-bezier(0.51, 0, 0, 0.98);
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
 }
 
 .bikes img[data-pos="now"] {
-  z-index: 1;
-  transform: translateX(-50%);
-}
-
-.bikes img[data-pos="next"] {
-  transform: translate(45%, -8%) scale(0.6);
-  filter: blur(4px);
-}
-
-.bikes img[data-pos="prev"] {
-  transform: translate(-145%, -8%) scale(0.6);
-  filter: blur(4px);
+  opacity: 1;
 }
 
 .bikes button {
   position: absolute;
-  z-index: 2;
   top: 50%;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
   color: var(--ink);
-  background: var(--accent);
+  background: var(--surface);
   cursor: pointer;
-  translate: -50% -50%;
+  translate: 0 -50%;
 }
 
 .prev {
-  left: calc(50% - var(--size) / 2);
+  left: 8px;
 }
 
 .next {
-  left: calc(50% + var(--size) / 2);
+  right: 8px;
 }
 
 .panel {
-  position: relative;
-  max-width: 1200px;
-  margin: 32px auto 0;
-  padding: 20px 28px;
-  border-radius: 17px;
+  margin-top: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--surface);
-}
-
-@media (max-width: 600px) {
-  .stage {
-    padding: 32px 10px 0;
-  }
-
-  .bikes {
-    --size: 84vw;
-    margin-bottom: 64px;
-  }
-
-  .bikes button {
-    top: calc(100% + 36px);
-  }
-
-  .prev {
-    left: calc(50% - 40px);
-  }
-
-  .next {
-    left: calc(50% + 40px);
-  }
-
-  .panel {
-    margin-top: 16px;
-    padding: 16px;
-  }
-}
-
-@media (max-width: 600px) {
-  .bikes {
-    margin-top: -8px;
-  }
 }
